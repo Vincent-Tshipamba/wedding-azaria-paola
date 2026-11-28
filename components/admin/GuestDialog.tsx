@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { EventSetting, Guest, TableRow } from "@/db/schema";
 import { saveGuest, type GuestInput } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
-import { DRINKS, EVENT_LABELS, STATUSES, STATUS_LABELS, drinkLabel } from "@/lib/config";
+import { DRINKS, EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS, drinkLabel } from "@/lib/config";
 import { wedding } from "@/lib/wedding";
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -15,6 +15,7 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings }: 
     const [f, setF] = useState<GuestInput>({
         id: guest?.id, name: guest?.name ?? "", phone: guest?.phone ?? "", email: guest?.email ?? "", seats: guest?.seats ?? 1,
         companion: guest?.companion ?? "none",
+        invitedBy: guest?.invitedBy ?? "",
         locale: guest?.locale ?? "fr", status: guest?.status ?? "pending", drink: guest?.drink ?? "", tableId: guest?.tableId ?? null,
         events: guest?.events ?? wedding.events.map((e) => e.id), notes: guest?.notes ?? "",
     });
@@ -48,6 +49,12 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings }: 
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
                     <Field label="Nom *"><input required value={f.name} onChange={(e) => set("name", e.target.value)} className={field} /></Field>
+                    <Field label="Invité par *">
+                        <select required value={f.invitedBy} onChange={(e) => set("invitedBy", e.target.value as GuestInput["invitedBy"])} className={field}>
+                            <option value="">Choisir…</option>
+                            {INVITERS.map((i) => <option key={i} value={i}>{INVITER_LABELS[i]}</option>)}
+                        </select>
+                    </Field>
                     <div className="grid grid-cols-2 gap-3">
                         <Field label="Type d'invitation">
                             <select value={f.companion} onChange={(e) => setCompanion(e.target.value as GuestInput["companion"])} className={field}>

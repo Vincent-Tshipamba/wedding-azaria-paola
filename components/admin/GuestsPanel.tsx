@@ -4,7 +4,7 @@ import { Download, Pencil, Plus, QrCode, Search, Trash2 } from "lucide-react";
 import type { EventSetting, Guest, TableRow } from "@/db/schema";
 import { deleteGuest } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
-import { EVENT_LABELS, STATUSES, STATUS_LABELS, drinkLabel } from "@/lib/config";
+import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS, drinkLabel } from "@/lib/config";
 import { GuestDialog } from "./GuestDialog";
 import { QrDialog, inviteUrl } from "./QrDialog";
 import { wedding } from "@/lib/wedding";
@@ -16,6 +16,8 @@ export function GuestsPanel({ guests, tables, settings }: { guests: Guest[]; tab
     const [q, setQ] = useState("");
     const [status, setStatus] = useState("all");
     const [eventFilter, setEventFilter] = useState("all");
+    const [inviterFilter, setInviterFilter] = useState("all"); 
+    const [typeFilter, setTypeFilter] = useState("all"); 
     const [editing, setEditing] = useState<Guest | "new" | null>(null);
     const [qrGuest, setQrGuest] = useState<Guest | null>(null);
     const [, start] = useTransition();
@@ -24,13 +26,13 @@ export function GuestsPanel({ guests, tables, settings }: { guests: Guest[]; tab
 
     const list = useMemo(() => {
         const s = q.toLowerCase();
-        return guests.filter((g) => (status === "all" || g.status === status) && (eventFilter === "all" || g.events.includes(eventFilter)) && [g.name, g.phone, g.email].some((v) => v?.toLowerCase().includes(s)));
-    }, [guests, q, status, eventFilter]);
+        return guests.filter((g) => (status === "all" || g.status === status) && (eventFilter === "all" || g.events.includes(eventFilter)) && (inviterFilter === "all" || (inviterFilter === "none" ? !g.invitedBy : g.invitedBy === inviterFilter)) && (typeFilter === "all" || (typeFilter === "couple") === (g.companion !== "none")) && [g.name, g.phone, g.email].some((v) => v?.toLowerCase().includes(s)));
+    }, [guests, q, status, eventFilter, inviterFilter, typeFilter]);
 
     function exportCsv() {
         const rows = [
-            ["Invité", "Téléphone", "E-mail", "Places", "Statut", "Boisson", "Table", "Cérémonies", "Langue", "Lien d'invitation"],
-            ...guests.map((g) => [g.name, g.phone ?? "", g.email ?? "", g.seats, STATUS_LABELS[g.status], g.drink ? drinkLabel(g.drink, "fr") : "", tableName(g.tableId), eventNames(g, " + "), g.locale, inviteUrl(g)]),
+            ["Invité", "Téléphone", "E-mail", "Places", "Statut", "Boisson", "Table", "Cérémonies", "Invité par", "Type", "Langue", "Lien d'invitation"],
+            ...guests.map((g) => [g.name, g.phone ?? "", g.email ?? "", g.seats, STATUS_LABELS[g.status], g.drink ? drinkLabel(g.drink, "fr") : "", tableName(g.tableId), eventNames(g, " + "), g.invitedBy ? INVITER_LABELS[g.invitedBy] : "", g.companion === "none" ? "Seul(e)" : "Couple", g.locale, inviteUrl(g)]),
         ];
         const csv = rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(",")).join("\n");
         const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })), download: "invites.csv" });
@@ -53,10 +55,27 @@ export function GuestsPanel({ guests, tables, settings }: { guests: Guest[]; tab
                     <option value="all">Toutes les cérémonies</option>
                     {wedding.events.map((e) => <option key={e.id} value={e.id}>{EVENT_LABELS[e.id]}</option>)}
                 </select>
+                <select value={inviterFilter} onChange={(e) => setInviterFilter(e.target.value)} className={`${field} w-auto`} aria-label="Filtrer par invitant">
+                    <option value="all">Invités par tous</option>
+                    {INVITERS.map((i) => <option key={i} value={i}>Invités par {INVITER_LABELS[i]}</option>)}
+                    <option value="none">Non précisé</option>
+                </select>
+                <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className={`${field} w-auto`} aria-label="Filtrer par type d'invitation">
+                    <option value="all">Seuls et couples</option>
+                    <option value="single">Personnes seules</option>
+                    <option value="couple">Couples</option>
+                </select>
                 <button onClick={exportCsv} className={btnGhost}><Download className="size-4" />CSV</button>
                 <button onClick={() => setEditing("new")} className={btnGold}><Plus className="size-4" />Ajouter un invité</button>
             </div>
 
+            <p className="mb-1 text-sm text-cream/60">
+                {INVITERS.map((i) => {
+                    const mine = guests.filter((g) => g.invitedBy === i && g.status !== "declined");
+                    return `${INVITER_LABELS[i]} : ${mine.length} invitation${mine.length > 1 ? "s" : ""} (${mine.reduce((a, g) => a + g.seats, 0)} places)`;
+                }).join("  ·  ")}
+                {guests.some((g) => !g.invitedBy) && `  ·  Non précisé : ${guests.filter((g) => !g.invitedBy).length}`}
+            </p>
             <p className="mb-3 text-sm text-cream/60">{list.length} invitation{list.length > 1 ? "s" : ""} · {list.reduce((a, g) => a + g.seats, 0)} place{list.reduce((a, g) => a + g.seats, 0) > 1 ? "s" : ""}{eventFilter !== "all" && ` · ${EVENT_LABELS[eventFilter]}`}</p>
             <div className="overflow-x-auto rounded-xl border border-gold/20">
                 <table className="w-full min-w-190 text-left text-sm">

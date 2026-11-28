@@ -11,7 +11,7 @@ import {
   requireAdmin,
   roleForPassword,
 } from "@/lib/auth";
-import { COMPANIONS, DRINKS, EVENT_LABELS, STATUSES } from "@/lib/config";
+import { COMPANIONS, DRINKS, EVENT_LABELS, INVITER_LABELS, INVITERS, STATUSES } from "@/lib/config";
 import { wedding } from "@/lib/wedding";
 
 export type Result = { ok: true } | { ok: false; error: string };
@@ -22,6 +22,7 @@ export type GuestInput = {
   email: string;
   seats: number;
   companion: (typeof COMPANIONS)[number];
+  invitedBy: (typeof INVITERS)[number] | ""; // "" = not chosen yet (rejected on save)
   locale: "fr" | "en";
   status: (typeof STATUSES)[number];
   drink: string;
@@ -98,6 +99,12 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
     : "none";
   let seats = Math.min(Math.max(Math.trunc(input.seats) || 1, 1), 20);
   if (companion !== "none") seats = Math.max(seats, 2); // a couple takes at least 2 seats
+  const invitedBy = INVITERS.find((i) => i === input.invitedBy);
+  if (!invitedBy)
+    return {
+      ok: false,
+      error: `Indiquez qui a invité cette personne : ${INVITER_LABELS.paola} ou ${INVITER_LABELS.azarias}.`,
+    };
   const status = STATUSES.includes(input.status) ? input.status : "pending";
   const events = input.events.filter((e) =>
     wedding.events.some((w) => w.id === e),
@@ -137,6 +144,7 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
     seats,
     status,
     companion,
+    invitedBy,
     events,
     phone: input.phone.trim() || null,
     email: input.email.trim() || null,
