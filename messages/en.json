@@ -40,24 +40,24 @@
         "title": "A story written in the rain and the stars",
         "items": {
             "meeting": {
-                "year": "September 2018",
-                "title": "A storm over Kinshasa",
-                "text": "A sudden downpour on campus, a single umbrella, and two strangers laughing as they share the same shelter. He offers to walk her home. They talk until nightfall."
+                "year": "January 2025",
+                "title": "How it all started",
+                "text": "It all started at a close couple's wedding. Among all the guests, Azaria only saw her. He insisted on meeting her in person. And during their first official date, he didn't mince his words. He told her directly: “You are the one I want to marry.” Paola-Cathy laughed. She thought it was a joke. But he was very serious."
             },
             "love": {
-                "year": "December 2020",
-                "title": "An “I love you” under the stars",
-                "text": "A power cut, the family terrace and a sky full of stars. In the dark, Azaria finally found the words."
+                "year": "December 2025",
+                "title": "The day he proposed",
+                "text": "On December 14th, at 10 a.m., he proposed to her. It was the only way for it to succeed, and he succeeded."
             },
             "proposal": {
-                "year": "July 2025",
-                "title": "The yes by the river",
-                "text": "At sunset over the Congo River, with their families hidden behind the palm trees, Azaria goes down on one knee. Paola says yes before he finishes his sentence."
+                "year": "December 2025",
+                "title": "The official proposal",
+                "text": "On December 21, 2025, he officially came to ask for her hand, in front of her family, like a man of honor. And one year later, here we are sealing our union."
             },
             "forever": {
                 "year": "January 24, 2027",
                 "title": "The most beautiful day",
-                "text": "Two families become one. We want to share this moment with those who carried us and made us laugh. You are part of our story."
+                "text": "Two opposites who found each other. He, the calm. She, the joy. He, the silence. She, the laughter. And yet, this is exactly what makes them so strong together."
             }
         }
     },
@@ -102,7 +102,7 @@
         "for": "For {name}",
         "open": "Open the invitation",
         "coverKicker": "The wedding of",
-        "photoCaption": "We can't wait to see you",
+        "photoCaption": "We hope you have a wonderful evening with us — dance, have fun!!",
         "confirm": "Confirm my presence",
         "change": "Change my answer",
         "visit": "Meet the couple",

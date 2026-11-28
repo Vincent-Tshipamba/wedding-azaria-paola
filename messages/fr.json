@@ -31,8 +31,8 @@
         "bride": "La mariée",
         "groom": "Le marié",
         "bio": {
-            "paola": "Architecte d'intérieur à Kinshasa, Paola dessine des maisons où l'on a envie de rester. Elle rit fort, danse sans prévenir et croit qu'un bon café règle presque tout.",
-            "Azaria": "Ingénieur le jour, pianiste le soir, Azaria est calme, drôle et fidèle. Il a toujours une mélodie prête pour les grands moments."
+            "paola": "Aînée d'une fratrie de 3 enfants. Une femme extravertie, sociable, toujours de bonne humeur. Une travailleuse infatigable, qui met de la lumière partout où elle passe. Une femme qui rit fort, qui aime fort, et qui donne tout à ceux qu'elle aime.",
+            "Azaria": "Avant-dernier d'une fratrie de 8 enfants. Un homme calme, introverti et réservé. Un travailleur acharné, qui parle peu mais qui prouve tout par ses actes. Un homme qui observe, qui réfléchit, et qui quand il aime, il aime pour de vrai."
         }
     },
     "story": {
@@ -40,24 +40,24 @@
         "title": "Une histoire écrite sous la pluie et les étoiles",
         "items": {
             "meeting": {
-                "year": "Septembre 2018",
-                "title": "Un orage sur Kinshasa",
-                "text": "Une pluie soudaine sur le campus, un seul parapluie, et deux inconnus qui rient de partager le même abri. Il propose de la raccompagner. Ils parleront jusqu'à la nuit."
+                "year": "Janvier 2025",
+                "title": "Comment tout a commencé",
+                "text": "Tout a commencé au mariage d'un couple proche. Parmi tous les invités, Azaria n'a vu qu'elle. Il a tenu à la rencontrer en personne. Et lors de leur premier rendez-vous officiel, il n'a même pas mâché ses mots. Il lui a dit directement: « C'est toi que je veux épouser. » Paola-Cathy a ri. Elle a cru à une blague. Mais lui, il était très sérieux."
             },
             "love": {
-                "year": "Décembre 2020",
-                "title": "Un « je t'aime » sous les étoiles",
-                "text": "Une coupure d'électricité, la terrasse de la maison familiale et un ciel plein d'étoiles. Dans le noir, Azaria a enfin trouvé les mots."
+                "year": "Décembre 2025",
+                "title": "Le jour où il a demandé sa main",
+                "text": "Le 14 Décembre, à 10h du matin, il l'a demandée en mariage. C'était le seul moyen pour que ça réussisse, et il a réussi."
             },
             "proposal": {
-                "year": "Juillet 2025",
-                "title": "Le oui au bord du fleuve",
-                "text": "Au coucher du soleil sur le fleuve Congo, familles cachées derrière les palmiers, Azaria met un genou à terre. Paola dit oui avant la fin de sa phrase."
+                "year": "Décembre 2025",
+                "title": "La demande officielle",
+                "text": "Le 21 Décembre 2025, il est venu officiellement demander sa main, devant sa famille, comme un homme d'honneur. Et une année après, nous voici en train de sceller notre union.                "
             },
             "forever": {
                 "year": "24 janvier 2027",
                 "title": "Le plus beau des jours",
-                "text": "Deux familles deviennent une seule. Nous voulons partager ce moment avec celles et ceux qui nous ont portés et fait rire. Vous faites partie de notre histoire."
+                "text": "Deux opposés qui se sont trouvés. Lui, le calme. Elle, la joie. Lui, le silence. Elle, le rire. Et pourtant, c'est exactement ce qui les rend si forts ensemble."
             }
         }
     },
@@ -108,7 +108,7 @@
         "for": "Pour {name}",
         "open": "Ouvrir l'invitation",
         "coverKicker": "Le mariage de",
-        "photoCaption": "Nous avons hâte de vous retrouver",
+        "photoCaption": "Nous espérons que vous passerez une très belle soirée à nos côtés, dansez, amusez-vous !!",
         "confirm": "Confirmer ma présence",
         "change": "Modifier ma réponse",
         "visit": "Découvrir les mariés",
