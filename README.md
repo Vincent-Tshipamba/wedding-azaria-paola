@@ -1,36 +1,312 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Paola & Azarias — Wedding App
 
-## Getting Started
+A complete wedding website and guest-management app for one couple (Paola Odimba & Azaria Mbiye).
+It is built to become generic later, but today everything is specific to this couple.
 
-First, run the development server:
+| Part | Who uses it | Where |
+|---|---|---|
+| **Public site** (French / English): couple, story, dates & places, gallery | Anyone with the link | `/fr`, `/en` |
+| **Animated invitations**: sealed envelope → unfolding leaflet, RSVP, personal QR code | Each guest, via a private link | `/fr/invitation/<token>`, `/en/invitation/<token>` |
+| **Admin** (French only): guests, events, tables, drinks, QR codes | The bride / organizer | `/admin` |
+| **Door scanner** (French only, works offline): scan QR codes, check guests in | Door staff | `/admin/scan` |
+
+> **Status:** 
+> Test each feature on your machine, and run `npm run build` before deploying.
+
+---
+
+## 1. Tech stack
+
+- **Next.js 16** (App Router, Turbopack), **React**, **TypeScript**, **ESLint**
+- **Tailwind CSS 4**, **shadcn/ui** (`sheet`, `dialog`), **Reactbits** components, **motion** (animations)
+- **next-intl** — French/English for the public site and invitations only
+- **Supabase** (Postgres) through **Drizzle ORM** + `postgres` driver
+- **jose** — signed admin session cookie · **qrcode** — QR generation · **jsqr** — QR scanning from the camera
+- **canvas-confetti** — celebration effects
+- PWA: web manifests + a service worker (no extra library)
+
+Design: dark theme only — black, crimson red and gold. Fonts: Great Vibes (names & titles), Cormorant Garamond (headings, numbers), Inter (body).
+
+---
+
+## 2. Requirements
+
+- Node.js **20.9 or newer**
+- A **Supabase** project (the free plan works)
+- HTTPS for the camera and the installable apps (your deployed site, or `localhost`)
+
+---
+
+## 3. Installation (from scratch)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Create the project
+npx create-next-app@latest wedding-app --typescript --tailwind --eslint --app --no-src-dir --import-alias "@/*"
+cd wedding-app
+
+# 2. shadcn/ui
+npx shadcn@latest init
+npx shadcn@latest add sheet dialog
+
+# 3. Reactbits components (they are copied into /components)
+npx shadcn@latest add @react-bits/BlurText-TS-TW @react-bits/FadeContent-TS-TW @react-bits/StarBorder-TS-TW \
+  @react-bits/SplashCursor-TS-TW @react-bits/SpotlightCard-TS-TW @react-bits/DomeGallery-TS-TW
+#   If the "@react-bits/..." form fails, use:
+#   npx shadcn@latest add https://reactbits.dev/r/BlurText-TS-TW.json   (same for the others)
+
+# 4. Packages
+npm i next-intl motion canvas-confetti @use-gesture/react drizzle-orm postgres jose qrcode jsqr
+npm i -D @types/canvas-confetti @types/qrcode drizzle-kit
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then copy this project's `app/`, `components/`, `db/`, `i18n/`, `lib/`, `messages/`, `public/`, `proxy.ts`,
+`next.config.ts`, `drizzle.config.ts`, `*.sql` and `.env.example` over the generated project, and:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- delete the generated `app/page.tsx` and `app/layout.tsx`;
+- **keep** what shadcn / Reactbits created (`components/ui/`, `lib/utils.ts`, `components/BlurText.tsx`, …). If a Reactbits file landed in `components/ui/`, move it to `components/` or fix the import;
+- **merge `app/globals.css` by hand**: keep shadcn's variables, and keep from this project the `@theme inline` block (colors, fonts, animations), the `@keyframes`, and the `body` rule (night background, cream text). Remove shadcn's `body { @apply bg-background … }` if it overrides ours;
+- remove any other Next config file (`next.config.js/.mjs`) so only `next.config.ts` exists.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 4. Configuration
 
-To learn more about Next.js, take a look at the following resources:
+### 4.1 Environment variables — copy `.env.example` to `.env.local`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Supabase **Transaction pooler** string (port **6543**) — used by the app |
+| `DIRECT_URL` | Supabase **Session pooler** string (port **5432**) — used only by `drizzle-kit` |
+| `ADMIN_PASSWORD` | Admin login (long, unique) |
+| `SCANNER_PASSWORD` | *Optional.* A second password that only opens `/admin/scan` (for door staff) |
+| `AUTH_SECRET` | 16+ random characters. `openssl rand -base64 32` or `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+| `NEXT_PUBLIC_APP_URL` | Public address, e.g. `https://our-wedding.com`. **Baked in at build time**: QR codes and invitation links use it. Rebuild if you change it |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Get the two database strings in Supabase → **Connect**. Use the *pooler* strings, not the "Direct connection"
+(`db.xxx.supabase.co` is IPv6-only and fails on many networks). URL-encode special characters of the password
+(`@` → `%40`). The "public URL" (`https://xxxx.supabase.co`) is **not** a database URL.
 
-## Deploy on Vercel
+### 4.2 Database
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npx drizzle-kit push        # creates / updates the tables from db/schema.ts
+```
+Then run **`supabase-rls.sql`** in Supabase → SQL Editor (also re-run it whenever a new table is added).
+It enables Row Level Security with no policies, which blocks Supabase's public REST API on your guest data.
+The app is not affected: it connects with the database role directly.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Check: `select tablename, rowsecurity from pg_tables where schemaname = 'public';` → every table must show `true`.
+
+One-off migration (only if you created guests before the "religious" ceremony was replaced):
+`migration-religious-to-talk.sql`.
+
+Every time you edit `db/schema.ts`, run `npx drizzle-kit push` again.
+
+### 4.3 `next.config.ts`
+
+```ts
+const nextConfig: NextConfig = { cacheComponents: false };
+export default createNextIntlPlugin("./i18n/request.ts")(nextConfig);
+```
+**Cache Components must stay off** (and so must `partialPrefetching`, which depends on it): the app reads
+the database, cookies and request headers on almost every page. See *Troubleshooting*.
+
+---
+
+## 5. Run
+
+```bash
+npm run dev                 # development
+npm run build && npm start  # production (needed to test the service worker / offline mode / install)
+```
+Open `http://localhost:3000` (redirects to `/fr`), `/en`, `/admin`.
+
+---
+
+## 6. Project structure
+
+```
+wedding-app/
+├── proxy.ts                       next-intl middleware (excludes /admin, /api, files)
+├── next.config.ts                 cacheComponents: false + next-intl plugin
+├── drizzle.config.ts              drizzle-kit (reads .env.local)
+├── supabase-rls.sql               run in Supabase after each `drizzle-kit push`
+├── migration-religious-to-talk.sql
+├── .env.example
+├── app/
+│   ├── globals.css                theme tokens (red / gold / black), animations
+│   ├── [locale]/                  ← public site, bilingual
+│   │   ├── layout.tsx             <html>, fonts, next-intl provider, generateStaticParams
+│   │   └── (site)/
+│   │       ├── layout.tsx         StarField + SplashCursor (public pages only)
+│   │       ├── page.tsx           home page (reads the events from the database)
+│   │       └── invitation/[token]/{page.tsx, not-found.tsx}
+│   └── admin/                     ← French only, own root layout, outside next-intl
+│       ├── layout.tsx             <html lang="fr">, manifest, theme color, PWA registration
+│       ├── page.tsx               admin dashboard
+│       ├── login/page.tsx
+│       ├── scan/page.tsx          door scanner
+│       └── pwa-icon/[size]/route.tsx   generated app icons
+├── components/
+│   ├── Navbar, Hero, HeroBackground, Countdown, ConfettiBurst, CursorFx,
+│   │   StarField, Sections, LangSwitch, LazyDome
+│   ├── invitation/                InvitationExperience.tsx, RsvpDialog.tsx
+│   ├── admin/                     AdminApp, GuestsPanel, GuestDialog, TablesPanel, EventsPanel,
+│   │                              QrDialog, ScannerApp, LoginForm, InstallButton, PwaRegister
+│   ├── ui/                        shadcn (sheet, dialog)
+│   └── BlurText, FadeContent, StarBorder, SplashCursor, SpotlightCard, DomeGallery   (Reactbits)
+├── db/                            schema.ts (tables), index.ts (connection)
+├── i18n/                          routing.ts, navigation.ts, request.ts
+├── lib/
+│   ├── wedding.ts                 couple data + DEFAULT events (edited later in the admin)
+│   ├── events.ts                  getEvents(): defaults overridden by what the admin saved
+│   ├── event-time.ts              Kinshasa-time helpers (date ranges, datetime-local)
+│   ├── config.ts                  drinks, statuses, labels, "invited by" values
+│   ├── auth.ts                    signed session cookie, roles (admin / scanner)
+│   ├── admin-actions.ts           server actions: guests, tables, events, login
+│   ├── scan-actions.ts            server actions: check-in, undo, roster, offline sync
+│   ├── door-offline.ts            offline engine (local roster + queue)
+│   ├── rsvp-action.ts             public RSVP action (the invitation token is the credential)
+│   └── admin-ui.ts, images.ts, utils.ts
+├── messages/                      fr.json, en.json (public site + invitation texts)
+└── public/
+    ├── gallery/                   your photos
+    ├── sw.js                      service worker
+    ├── admin.webmanifest, scan.webmanifest, offline.html
+```
+
+---
+
+## 7. Data model (`db/schema.ts`)
+
+- **`guests`** — name, phone, email, `seats`, `companion` (`none` | `wife` | `husband`), `invitedBy` (`paola` | `azarias`),
+  `locale` (language of the invitation), `status` (`pending` | `confirmed` | `declined`), `drink`, `events` (list of ceremony ids),
+  `tableId`, `notes`, `token` (random, in the invitation URL / QR), `invitedAt`, `arrived` (seats inside), `checkedInAt`.
+- **`tables`** — name, capacity.
+- **`event_settings`** — per ceremony: `startsAt`, venue and address (FR/EN), `capacity`, dress code (FR/EN). Empty = default from `lib/wedding.ts`.
+- **`checkins`** — one row per door entry/undo; its id comes from the scanner so a replayed sync never counts twice.
+
+Ceremonies (ids, fixed list): `customary` (24 Jan 2027), `civil` (31 Jan), `talk` — wedding talk at the Kingdom Hall (31 Jan, 16:00),
+`party` — *Soirée dansante* / "Evening Dance Party" (31 Jan, 19:30). All defaults are **sample values**: edit them in the admin.
+
+---
+
+## 8. Features
+
+### 8.1 Public site
+Hero with animated names, confetti and countdown to the next ceremony · the couple · story timeline · "together" photo ·
+ceremonies (date, time, venue, address) · interactive DomeGallery · French/English switch · twinkling stars on the whole page · splash cursor (desktop only).
+
+### 8.2 Invitation (`/<locale>/invitation/<token>`)
+1. A sealed black envelope with a wax seal; a touch opens the flap, the folded letter rises, then the leaflet **unfolds**.
+2. Left page: the couple's photo. Right page: the guest's name, **"You and your wife/husband"** for couples, a welcome text,
+   **only the ceremonies the guest is invited to** (date, time, venue, address, **dress code** when set).
+3. **Confirm my presence** → small form (yes/no + drink) with confetti; the answer is saved to the guest record. The guest can change it later.
+4. **The entrance QR code appears only after confirmation**, with seats, table and a **download** button (PNG).
+5. **Meet the couple** link to the public site. Language switch. Reduced-motion users skip the animation.
+
+Invalid links show a friendly "Invitation not found" page.
+
+### 8.3 Admin (`/admin`, French only)
+- **Invités**: add / edit / delete; search; filters by **status, ceremony, who invited (Paola / Azarias / not specified) and single / couple**;
+  counts per side; CSV export; per-guest **QR dialog** (WhatsApp, email, copy link, PNG; the message is written in the guest's language).
+  "Invité par" is required.
+- **Événements**: per ceremony — **date & time, venue, address (FR/EN)**, **total seats** (saving a guest that would exceed it is refused;
+  the form shows seats left), **dress code (FR/EN)**. Changes show immediately on the site and on invitations already sent.
+- **Tables**: name + capacity; a table **cannot be deleted while guests are assigned** to it; assigning beyond capacity is refused. Declined guests do not take seats.
+- **Boissons**: seats per drink (Primus, Skol, Tembo, Turbo King, Mützig, Nkoyi, wine, soft drink, water).
+- Stats: invitations, expected / confirmed seats, pending, seated, entered.
+
+### 8.4 Door scanner (`/admin/scan`)
+Camera reads the QR (≈8 times per second). Rules: single guest → checked in immediately (green); party → staff chooses how many enter now;
+already inside → orange with the time; declined → red, with an explicit "let in anyway"; invalid QR → red; mistaken entry → "Annuler".
+Also: manual **name search** (dead phone / unreadable QR), live "entered / expected" counter, last actions, sound + vibration.
+A second password (`SCANNER_PASSWORD`) gives door staff access to the scanner only.
+
+**Offline mode:** the scanner keeps a local copy of the guest list and queues every action; it syncs automatically when the network returns
+(also a "Synchroniser" button). The server dedupes by action id and never goes beyond the reserved seats; conflicts are reported by name.
+To prepare a device: open `/admin/scan` **once online on the production HTTPS site, then reload once** (the page shows "prêt pour le mode hors ligne ✓").
+The service worker is **disabled in `npm run dev`**.
+
+### 8.5 Installable apps (PWA)
+Two apps from the same site: **P&A Admin** (`/admin`) and **P&A Entrée** (`/admin/scan`), each with its own icon.
+Android/desktop Chrome or Edge: "Installer l'app" button or the browser menu. iPhone/iPad: Safari → Share → "Add to Home Screen".
+Icons are generated by `app/admin/pwa-icon/[size]/route.tsx`; replace them with PNGs in `public/` whenever you like (update the manifests).
+
+---
+
+## 9. Things to fill in / personalise
+
+| What | Where |
+|---|---|
+| Couple names, city, hashtag, **default** event times/venues | `lib/wedding.ts` |
+| **Real dates, times, venues, addresses, dress code, totals** | Admin → **Événements** (no code change) |
+| Bios, story texts, all public texts (FR + EN) | `messages/fr.json`, `messages/en.json` |
+| Couple photo (invitation + "together" section) | `couplePhoto` in `lib/wedding.ts` (e.g. `"/gallery/together.jpg"`) |
+| Gallery photos | put in `public/gallery/`, list in `gallery` in `lib/wedding.ts` (15–25 photos, ≤ 2000 px) |
+| Colors, fonts | `app/globals.css`, `app/[locale]/layout.tsx` |
+| Drink list | `lib/config.ts` (`DRINKS`, `DRINK_LABELS`) |
+
+Everything marked "sample" (names of venues, bios, story, times) is imaginary and must be replaced.
+
+---
+
+## 10. Deployment checklist (Vercel or similar)
+
+1. Add the same environment variables in the host's settings. `DATABASE_URL` = Transaction pooler string. `DIRECT_URL` is only needed on your computer.
+2. Set **`NEXT_PUBLIC_APP_URL` to the real domain before building**; rebuild if it changes.
+3. Use a long unique `ADMIN_PASSWORD` (and `SCANNER_PASSWORD` for the door). Never commit `.env.local` (`.gitignore` must contain `.env*`).
+4. `npx drizzle-kit push` against the production database, then `supabase-rls.sql`.
+5. **Supabase free projects pause after about a week of inactivity** → upgrade or keep it active before sending invitations.
+6. Export the guest CSV regularly (no automatic point-in-time restore on the free plan).
+7. Rehearse a week before: create a guest → open the invitation on a phone → confirm → scan the QR (online **and** in airplane mode).
+
+---
+
+## 11. Troubleshooting (problems already met on this project)
+
+| Symptom | Cause / fix |
+|---|---|
+| `Failed query: select … from "guests"` | Wrong connection string (the `https://…supabase.co` URL was used) or tables missing. Use the pooler `postgresql://…` strings, then `npx drizzle-kit push`. |
+| `drizzle-kit push` doesn't create tables | Use the **Session pooler** string (5432) for `DIRECT_URL`; the transaction pooler can't run migrations; the direct connection is IPv6-only. |
+| `AUTH_SECRET must be set` | `.env.local` missing or dev server not restarted. |
+| `/fr/invitation/<token>` → 404 | Wrong folder (`app/[locale]/(site)/invitation/[token]/page.tsx`), old copy still present, stale `.next` (delete it), or the token isn't in the database (compare with `select token from guests`). |
+| `No intl context found` in the admin | An admin file still imports `next-intl` / `@/i18n/navigation`. The admin must not use next-intl. |
+| French shows English / switch doesn't work | The locale must be read from the proxy header: keep `i18n/request.ts` as is, keep `generateStaticParams` in `app/[locale]/layout.tsx`, `defaultLocale: "fr"` in `i18n/routing.ts`. Debug: temporarily show `getLocale()` vs the URL locale. |
+| `A required root parameter (locale) was not provided in generateStaticParams` | `generateStaticParams` was removed from `app/[locale]/layout.tsx`. Put it back. |
+| Build: `Next.js encountered uncached or runtime data during prerendering` | **Cache Components is enabled.** Set `cacheComponents: false` in `next.config.ts`. |
+| `partialPrefetching requires cacheComponents` | Remove `partialPrefetching` from `next.config.ts`. |
+| Fonts differ between local and production | Google fonts failed to download in dev (fallback font), still loading on slow networks, or duplicate `--font-*` variables from shadcn's `globals.css`. Test with `npm run build && npm start`. |
+| Camera doesn't start | Needs HTTPS (or localhost); allow the camera in the browser. |
+| Offline mode / install not available | Production build only; open the scanner once online and reload once. |
+| Dialog shows the old "thank you" after reopening | Fixed in `components/invitation/RsvpDialog.tsx` (resets on every open). |
+
+---
+
+## 12. Conventions & decisions
+
+- **No `setRequestLocale`** anywhere. The language comes from the URL via the proxy header (see `i18n/request.ts`).
+- The **admin is French only** and lives outside `[locale]` with its own root layout; the public site and invitations are bilingual.
+- All dates are stored as real instants and displayed in **Kinshasa time (UTC+1, no DST)** through `lib/event-time.ts`.
+- The invitation token (12 random characters) is the only credential of the public RSVP: anyone with the link can answer for that guest.
+- Declined guests never count toward table or ceremony totals.
+- A guest's drink choice applies to all seats of their invitation.
+
+---
+
+## 13. Known limitations
+
+- The admin login has only a short delay after a wrong password (no real rate limiting yet).
+- The public site is not gated: anyone who knows the address can open it (only invitations are private links).
+- Guests are not notified when a ceremony's date/place changes (the invitation just shows the new values).
+- The list of four ceremonies is fixed; you can edit them but not add or remove one.
+- Offline mode covers the **door scanner only** (not the admin or the invitations). Two devices that scan the same guest during an outage can't both count: the second is reported as a conflict.
+- Admin and invitations need the database to be reachable; the public site falls back to default dates if it is not.
+
+---
+
+## 14. Ideas for later
+
+Printable guest / table lists and table cards · "dates changed" notice on invitations · real login rate limiting or Supabase Auth ·
+Supabase Storage for photos · Cache Components for a faster public home page · gating the public site behind an invitation link ·
+making the app generic (several couples).
