@@ -116,8 +116,8 @@ export function Story() {
                             <FadeContent blur delay={i * 120} duration={900}>
                                 <div className="rounded-2xl border border-gold/20 bg-night/70 p-8 backdrop-blur">
                                     <span className="font-serif text-6xl leading-none text-crimson/70">{String(i + 1).padStart(2, "0")}</span>
-                                    <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">{t(`items.${id}.year`)}</p>
-                                    <h3 className="mt-1 font-serif text-3xl text-cream">{t(`items.${id}.title`)}</h3>
+                                    {/* <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">{t(`items.${id}.year`)}</p> */}
+                                    <h3 className="mt-1 font-serif text-3xl text-gold">{t(`items.${id}.title`)}</h3>
                                     <p className="mt-3 text-cream/70">{t(`items.${id}.text`)}</p>
                                 </div>
                             </FadeContent>

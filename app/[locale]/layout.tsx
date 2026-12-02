@@ -60,7 +60,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html lang={locale} className={`${cormorant.variable} ${vibes.variable} ${inter.variable}`}>
       <body className="antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <StarField />
+          {/* <StarField /> */}
           <SplashCursor />
           {children}
         </NextIntlClientProvider>
