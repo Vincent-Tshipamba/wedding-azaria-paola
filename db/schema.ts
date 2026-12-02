@@ -19,7 +19,7 @@ export const guests = pgTable("guests", {
   status: text("status", { enum: ["pending", "confirmed", "declined"] })
     .notNull()
     .default("pending"),
-  invitedBy: text("invited_by", { enum: ["paola", "azarias"] }), // which of the two spouses invited this guest (null = not specified yet)
+  invitedBy: text("invited_by", { enum: ["paola", "Azaria"] }), // which of the two spouses invited this guest (null = not specified yet)
   companion: text("companion", { enum: ["none", "wife", "husband"] })
     .notNull()
     .default("none"), // couple invitation: who comes with the guest

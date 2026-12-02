@@ -44,5 +44,5 @@ export const drinkLabel = (d: string, locale: string) =>
   DRINK_LABELS[d]?.[locale === "en" ? "en" : "fr"] ?? d;
 
 // Who invited the guest (the bride or the groom)
-export const INVITERS = ["paola", "azarias"] as const;
-export const INVITER_LABELS: Record<(typeof INVITERS)[number], string> = { paola: "Paola", azarias: "Azarias" };
+export const INVITERS = ["paola", "Azaria"] as const;
+export const INVITER_LABELS: Record<(typeof INVITERS)[number], string> = { paola: "Paola", Azaria: "Azaria" };

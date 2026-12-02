@@ -103,7 +103,7 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
   if (!invitedBy)
     return {
       ok: false,
-      error: `Indiquez qui a invité cette personne : ${INVITER_LABELS.paola} ou ${INVITER_LABELS.azarias}.`,
+      error: `Indiquez qui a invité cette personne : ${INVITER_LABELS.paola} ou ${INVITER_LABELS.Azaria}.`,
     };
   const status = STATUSES.includes(input.status) ? input.status : "pending";
   const events = input.events.filter((e) =>
