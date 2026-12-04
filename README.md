@@ -81,6 +81,7 @@ Then copy this project's `app/`, `components/`, `db/`, `i18n/`, `lib/`, `message
 | `SCANNER_PASSWORD` | *Optional.* A second password that only opens `/admin/scan` (for door staff) |
 | `AUTH_SECRET` | 16+ random characters. `openssl rand -base64 32` or `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `NEXT_PUBLIC_APP_URL` | Public address, e.g. `https://our-wedding.com`. **Baked in at build time**: QR codes and invitation links use it. Rebuild if you change it |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | *Optional.* Push notifications to the waiters' phones. Generate once with `npx web-push generate-vapid-keys`; subject = `mailto:` + your address. Without them the waiter screen only alerts while it is open. The public key is baked in at build time |
 
 Get the two database strings in Supabase → **Connect**. Use the *pooler* strings, not the "Direct connection"
 (`db.xxx.supabase.co` is IPv6-only and fails on many networks). URL-encode special characters of the password
@@ -182,7 +183,13 @@ wedding-app/
 - **`guests`** — name, phone, email, `seats`, `companion` (`none` | `wife` | `husband`), `invitedBy` (`paola` | `azarias`),
   `locale` (language of the invitation), `status` (`pending` | `confirmed` | `declined`), `drink`, `events` (list of ceremony ids),
   `tableId`, `notes`, `token` (random, in the invitation URL / QR), `invitedAt`, `arrived` (seats inside), `checkedInAt`.
-- **`tables`** — name, capacity.
+- **`guests.companionDrink`** — for a couple, the spouse's drink (`drink` is the guest's own).
+- **`tables`** — name, capacity, `zoneId`.
+- **`zones`** — name, `waiterId` (the waiter who serves it). New tables go to the first zone.
+- **`waiters`** — name, phone, `token` (personal access link to `/admin/service`; regenerating it signs the old phone out).
+- **`push_subscriptions`** — the waiters' phones that accepted notifications.
+- **`site_content`** — editable public content, one JSON row per section (`hashtag`, `photos`, `gallery`, `story`, `texts`, `drinks`); a missing row = the default from `lib/wedding.ts` / `messages/*.json`.
+- **`media`** — images uploaded from the admin (served by `/api/media/<id>`, cached forever, unused ones deleted after an hour).
 - **`event_settings`** — per ceremony: `startsAt`, venue and address (FR/EN), `capacity`, dress code (FR/EN). Empty = default from `lib/wedding.ts`.
 - **`checkins`** — one row per door entry/undo; its id comes from the scanner so a replayed sync never counts twice.
 
@@ -199,9 +206,11 @@ ceremonies (date, time, venue, address) · interactive DomeGallery · French/Eng
 
 ### 8.2 Invitation (`/<locale>/invitation/<token>`)
 1. A sealed black envelope with a wax seal; a touch opens the flap, the folded letter rises, then the leaflet **unfolds**.
-2. Left page: the couple's photo. Right page: the guest's name, **"You and your wife/husband"** for couples, a welcome text,
+2. Left page: the couple's photo and its caption (both editable). Right page: the guest's name, the welcome text ending with
+   **"… with you and your wife / husband"** for couples,
    **only the ceremonies the guest is invited to** (date, time, venue, address, **dress code** when set).
-3. **Confirm my presence** → small form (yes/no + drink) with confetti; the answer is saved to the guest record. The guest can change it later.
+3. **Confirm my presence** → small form (yes/no + **drink, required**; for a couple the **husband's and the wife's drinks are chosen separately**)
+   with confetti; the answer is saved to the guest record. The guest can change it later. Guests who confirmed without a drink are asked for it.
 4. **The entrance QR code appears only after confirmation**, with seats, table and a **download** button (PNG).
 5. **Meet the couple** link to the public site. Language switch. Reduced-motion users skip the animation.
 
@@ -213,8 +222,11 @@ Invalid links show a friendly "Invitation not found" page.
   "Invité par" is required.
 - **Événements**: per ceremony — **date & time, venue, address (FR/EN)**, **total seats** (saving a guest that would exceed it is refused;
   the form shows seats left), **dress code (FR/EN)**. Changes show immediately on the site and on invitations already sent.
-- **Tables**: name + capacity; a table **cannot be deleted while guests are assigned** to it; assigning beyond capacity is refused. Declined guests do not take seats.
-- **Boissons**: seats per drink (Primus, Skol, Tembo, Turbo King, Mützig, Nkoyi, wine, soft drink, water).
+- **Tables & zones**: waiters (personal link via WhatsApp / copy, "Nouveau lien" to revoke, "Voir son écran" preview); zones with their waiter;
+  tables (name, capacity, zone). A table **cannot be deleted while guests are assigned** to it, a zone while it has tables; assigning beyond capacity is refused. Declined guests do not take seats.
+- **Boissons**: people per drink (one drink per person: guest + spouse) and the **list of drinks** guests choose from (FR / EN names).
+- **Site**: bride / groom / "together" / invitation photos, 3D gallery (add, remove, reorder), story steps (FR / EN, add / remove / reorder),
+  bios, "together" quote, invitation photo caption, hashtag. Photos are shrunk in the browser before upload.
 - Stats: invitations, expected / confirmed seats, pending, seated, entered.
 
 ### 8.4 Door scanner (`/admin/scan`)
@@ -228,8 +240,14 @@ A second password (`SCANNER_PASSWORD`) gives door staff access to the scanner on
 To prepare a device: open `/admin/scan` **once online on the production HTTPS site, then reload once** (the page shows "prêt pour le mode hors ligne ✓").
 The service worker is **disabled in `npm run dev`**.
 
-### 8.5 Installable apps (PWA)
-Two apps from the same site: **P&A Admin** (`/admin`) and **P&A Entrée** (`/admin/scan`), each with its own icon.
+### 8.5 Waiters (`/admin/service`, French only)
+Each waiter opens their **personal link** (no password). Their screen shows their zones, tables and guests: who is there (✓ / partly / not yet),
+**each person's drink** (couple: husband's and wife's), notes, and "Tout le monde est là ✓" per table. When the door lets a guest in, the waiter of
+that table's zone gets a pop-up with chime and vibration (screen open, refreshed every 5 s) and a **push notification** (phone locked; needs the VAPID keys,
+"Activer les alertes" on the phone, and on iPhone the app added to the home screen). Waiters cannot open the admin or the scanner.
+
+### 8.6 Installable apps (PWA)
+Three apps from the same site: **A&P Admin** (`/admin`), **A&P Entrée** (`/admin/scan`) and **A&P Service** (`/admin/service`), each with its own icon.
 Android/desktop Chrome or Edge: "Installer l'app" button or the browser menu. iPhone/iPad: Safari → Share → "Add to Home Screen".
 Icons are generated by `app/admin/pwa-icon/[size]/route.tsx`; replace them with PNGs in `public/` whenever you like (update the manifests).
 
@@ -241,11 +259,11 @@ Icons are generated by `app/admin/pwa-icon/[size]/route.tsx`; replace them with 
 |---|---|
 | Couple names, city, hashtag, **default** event times/venues | `lib/wedding.ts` |
 | **Real dates, times, venues, addresses, dress code, totals** | Admin → **Événements** (no code change) |
-| Bios, story texts, all public texts (FR + EN) | `messages/fr.json`, `messages/en.json` |
-| Couple photo (invitation + "together" section) | `couplePhoto` in `lib/wedding.ts` (e.g. `"/gallery/together.jpg"`) |
-| Gallery photos | put in `public/gallery/`, list in `gallery` in `lib/wedding.ts` (15–25 photos, ≤ 2000 px) |
+| **Photos, gallery, story, bios, quote, invitation caption, hashtag** | Admin → **Site** (no code change) |
+| **Drink list** | Admin → **Boissons** |
+| Other public texts (FR + EN) | `messages/fr.json`, `messages/en.json` |
+| Defaults used before anything is edited in the admin | `lib/wedding.ts`, `messages/*.json`, `lib/config.ts` (`DRINKS`) |
 | Colors, fonts | `app/globals.css`, `app/[locale]/layout.tsx` |
-| Drink list | `lib/config.ts` (`DRINKS`, `DRINK_LABELS`) |
 
 Everything marked "sample" (names of venues, bios, story, times) is imaginary and must be replaced.
 
@@ -290,7 +308,8 @@ Everything marked "sample" (names of venues, bios, story, times) is imaginary an
 - All dates are stored as real instants and displayed in **Kinshasa time (UTC+1, no DST)** through `lib/event-time.ts`.
 - The invitation token (12 random characters) is the only credential of the public RSVP: anyone with the link can answer for that guest.
 - Declined guests never count toward table or ceremony totals.
-- A guest's drink choice applies to all seats of their invitation.
+- One drink per person: the guest's (`drink`) and, for a couple, the spouse's (`companionDrink`). In a couple, the guest invited "with his wife" is the husband.
+- `guests.invitedBy` stores `azarias` (historical value); only the label shows "Azaria".
 
 ---
 
@@ -308,5 +327,5 @@ Everything marked "sample" (names of venues, bios, story, times) is imaginary an
 ## 14. Ideas for later
 
 Printable guest / table lists and table cards · "dates changed" notice on invitations · real login rate limiting or Supabase Auth ·
-Supabase Storage for photos · Cache Components for a faster public home page · gating the public site behind an invitation link ·
+Cache Components for a faster public home page · gating the public site behind an invitation link ·
 making the app generic (several couples).

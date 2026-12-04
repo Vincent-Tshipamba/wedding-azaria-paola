@@ -29,6 +29,11 @@ Supabase Postgres via Drizzle + postgres-js, jose (JWT cookie auth), qrcode, jsq
 - Time zone: Africa/Kinshasa (UTC+1, no DST).
 - Main site is private: guests are recognised by the `guest_token` cookie set by `/api/visit/<token>`;
   they only see their own ceremonies.
+- Editable public content lives in `site_content` (lib/site.ts = defaults + saved values; lib/site-shared.ts = client-safe types/helpers).
+  Uploaded images: `media` table, served by `/api/media/<id>`. Drinks list is part of it (guests store the drink key).
+- Drinks: one per person — `drink` (guest) and `companionDrink` (spouse). Required to confirm the RSVP.
+- Zones & waiters: tables → zones → one waiter. Waiters sign in with their personal link (`/admin/service/acces/<token>`, role `waiter`
+  in the session JWT) and use `/admin/service`. Door entries push a notification to the zone's waiter (lib/push.ts, VAPID env vars).
 
 ## Open items
 1. Personalization of the main page — DONE (Hero greeting by name + couple wording, RSVP status, link to own invitation).
@@ -36,5 +41,6 @@ Supabase Postgres via Drizzle + postgres-js, jose (JWT cookie auth), qrcode, jsq
 2. Replace sample content (bios, story, venues, couple photo, gallery).
 3. Confirm English name of the party ("Evening Dance Party").
 4. Wording of the talk description ("la Salle du Royaume de Paola").
-5. Pre-wedding tests: full cycle on the HTTPS domain, offline scanning, PWA install on real phones, Supabase pausing.
+5. Pre-wedding tests: full cycle on the HTTPS domain, offline scanning, PWA install on real phones, Supabase pausing,
+   waiter push notifications on Android and on an iPhone with the app on the home screen.
 6. Confirm the gallery mobile-scroll fix (`dome-scroll-safe`).
