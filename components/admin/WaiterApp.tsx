@@ -211,13 +211,13 @@ export function WaiterApp({ initial, asId, pushKey }: { initial: Board; asId?: n
                 </div>
             </header>
 
-            {push?.s === "on" && (
+            {/* {push?.s === "on" && (
                 <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-emerald-300">
                     <span>Notifications activées : vous serez prévenu·e même écran verrouillé.</span>
                     <button onClick={sendTest} className="text-xs text-gold underline-offset-4 hover:underline">Envoyer une notification test</button>
                     {test && <p className="w-full text-xs text-cream/70">{test}</p>}
                 </div>
-            )}
+            )} */}
             {push && push.s !== "on" && (
                 <div role="status" className="mb-4 space-y-1 rounded-lg border border-gold/30 bg-gold/10 px-3 py-2 text-sm text-gold-soft">
                     <p>{PUSH_HELP[push.s]}</p>
