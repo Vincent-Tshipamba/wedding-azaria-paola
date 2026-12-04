@@ -5,7 +5,7 @@
 - Fix every user-visible occurrence (lib/wedding.ts, messages/fr.json, messages/en.json, admin labels, CSV headers, metadata).
 - `guests.invitedBy` currently stores the value `azarias`. Keep the stored value unless asked otherwise; only change displayed labels.
   (Renaming the value would need an SQL update of existing rows.)
-- The "P&A" monogram stays.
+- Order: always the groom first, then the bride ("Azaria & Paola", "A&P", husband and wife), in every text, label, monogram and file.
 
 ## Working rules
 - Always state file paths relative to the project root.
