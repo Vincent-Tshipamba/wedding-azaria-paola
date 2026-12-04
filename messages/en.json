@@ -102,7 +102,7 @@
     },
     "invitation": {
         "kicker": "You are invited",
-        "text": "Two hearts, one promise, a shared path. We have decided to say “I do” and would be delighted to share this moment with {companion, select, wife {you and your wife} husband {you and your husband} other {you}}.",
+        "text": "Two hearts, one promise, a shared path. We have decided to say “I do” and would be delighted to share this moment with {companion, select, wife {your wife and you} husband {your husband and you} other {you}}.",
         "seats": "{count, plural, one {# seat reserved} other {# seats reserved}}",
         "table": "Your table: {name}",
         "tableSoon": "Your table will be announced soon.",
@@ -136,8 +136,8 @@
         "notFoundTitle": "Invitation not found",
         "notFoundText": "This link is not valid. Please check the message you received or contact the couple.",
         "companion": {
-            "wife": "You and your wife",
-            "husband": "You and your husband"
+            "wife": "Your wife and you",
+            "husband": "Your husband and you"
         },
         "dressCode": "Dress code: {value}",
         "passLocked": "Confirm your presence to receive your entrance QR code.",

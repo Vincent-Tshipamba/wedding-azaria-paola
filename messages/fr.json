@@ -108,7 +108,7 @@
     },
     "invitation": {
         "kicker": "Vous êtes invité(e)",
-        "text": "Deux cœurs, une promesse, un même chemin. Nous avons décidé de nous dire « oui » et serions heureux de partager ce moment avec {companion, select, wife {vous et votre épouse} husband {vous et votre époux} other {vous}}.",
+        "text": "Deux cœurs, une promesse, un même chemin. Nous avons décidé de nous dire « oui » et serions heureux de partager ce moment avec {companion, select, wife {votre épouse et vous} husband {votre époux et vous} other {vous}}.",
         "seats": "{count, plural, one {# place réservée} other {# places réservées}}",
         "table": "Votre table : {name}",
         "tableSoon": "Votre table vous sera communiquée prochainement.",
@@ -142,8 +142,8 @@
         "notFoundTitle": "Invitation introuvable",
         "notFoundText": "Ce lien n'est pas valide. Vérifiez le message que vous avez reçu ou contactez les mariés.",
         "companion": {
-            "wife": "Vous et votre épouse",
-            "husband": "Vous et votre époux"
+            "wife": "Votre épouse et vous",
+            "husband": "Votre époux et vous"
         },
         "dressCode": "Tenue : {value}",
         "passLocked": "Confirmez votre présence pour recevoir votre QR code d'entrée.",
