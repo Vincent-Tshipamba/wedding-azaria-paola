@@ -114,7 +114,7 @@ export function WaiterApp({ initial, asId, pushKey }: { initial: Board; asId?: n
     const [toasts, setToasts] = useState<Arrival[]>([]);
     const [alerts, setAlerts] = useState(false);
     const [push, setPush] = useState<PushState | null>(null);
-    const [test, setTest] = useState("");
+    // const [test, setTest] = useState("");
     const seen = useRef(new Set(initial.arrivals.map((a) => a.id)));
 
     const refresh = useCallback(async () => {
@@ -170,16 +170,16 @@ export function WaiterApp({ initial, asId, pushKey }: { initial: Board; asId?: n
         setPush(await subscribePush(pushKey));
     };
 
-    const sendTest = async () => {
-        setTest("Envoi…");
-        try {
-            const r = await sendTestPush();
-            setTest(r.sent ? `Envoyée à ${r.sent} téléphone${r.sent > 1 ? "s" : ""}. Rien reçu ? Vérifiez que les notifications de l'app ne sont pas coupées dans les réglages du téléphone.`
-                : r.error ? `Échec : ${r.error}` : "Aucun téléphone enregistré : touchez « Activer les alertes ».");
-        } catch {
-            setTest("Échec : pas de connexion.");
-        }
-    };
+    // const sendTest = async () => {
+    //     setTest("Envoi…");
+    //     try {
+    //         const r = await sendTestPush();
+    //         setTest(r.sent ? `Envoyée à ${r.sent} téléphone${r.sent > 1 ? "s" : ""}. Rien reçu ? Vérifiez que les notifications de l'app ne sont pas coupées dans les réglages du téléphone.`
+    //             : r.error ? `Échec : ${r.error}` : "Aucun téléphone enregistré : touchez « Activer les alertes ».");
+    //     } catch {
+    //         setTest("Échec : pas de connexion.");
+    //     }
+    // };
 
     const all = board.zones.flatMap((z) => z.tables.flatMap((t) => t.guests));
     const expected = all.filter((g) => g.status !== "declined").reduce((n, g) => n + g.seats, 0);
