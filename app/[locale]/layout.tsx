@@ -8,7 +8,7 @@ import { getSiteContent, siteVersion } from "@/lib/site";
 import { LiveContent } from "@/components/LiveContent";
 import "../globals.css";
 import SplashCursor from "@/components/SplashCursor";
-import { StarField } from "@/components/StarField";
+// import { StarField } from "@/components/StarField";
 
 const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500", "600"], variable: "--font-cormorant" });
 const vibes = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-vibes" });
