@@ -108,8 +108,7 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
   const companion = COMPANIONS.includes(input.companion)
     ? input.companion
     : "none";
-  let seats = Math.min(Math.max(Math.trunc(input.seats) || 1, 1), 20);
-  if (companion !== "none") seats = Math.max(seats, 2); // a couple takes at least 2 seats
+  const seats = companion === "none" ? 1 : 2; // an invitation is one person or one couple
   const invitedBy = INVITERS.find((i) => i === input.invitedBy);
   if (!invitedBy)
     return {

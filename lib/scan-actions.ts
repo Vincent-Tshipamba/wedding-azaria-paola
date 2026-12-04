@@ -224,7 +224,7 @@ export async function confirmEntry(
       totals: await totals(),
     };
 
-  const n = Math.min(Math.max(Math.trunc(count) || 1, whoCount(w), 1), remaining);
+  const n = w ? whoCount(w) : Math.min(Math.max(Math.trunc(count) || 1, 1), remaining); // couple: exactly the spouse(s) named
   const rec = await record(g.id, n, opId, new Date(), w);
   if (rec.status === "applied") announce(g.id, n, w);
   revalidatePath("/admin");

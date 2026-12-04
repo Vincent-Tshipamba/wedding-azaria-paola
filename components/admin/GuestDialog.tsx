@@ -31,7 +31,7 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings, dr
     };
 
     const setCompanion = (c: GuestInput["companion"]) =>
-        setF((p) => ({ ...p, companion: c, seats: c === "none" ? (p.seats === 2 ? 1 : p.seats) : Math.max(p.seats, 2) }));
+        setF((p) => ({ ...p, companion: c, seats: c === "none" ? 1 : 2 })); // one person or one couple
 
     // Couple: the guest "with his wife" is the husband; each spouse has their own drink.
     const roles = drinkRoles(f.companion);
@@ -76,7 +76,6 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings, dr
                                 <option value="husband">Couple : avec son époux</option>
                             </select>
                         </Field>
-                        <Field label="Places"><input type="number" min={f.companion === "none" ? 1 : 2} max={4} value={f.seats} onChange={(e) => set("seats", Number(e.target.value))} className={field} /></Field>
                         <Field label="Téléphone (WhatsApp)"><input value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+243…" className={field} /></Field>
                         <Field label="E-mail"><input type="email" value={f.email} onChange={(e) => set("email", e.target.value)} className={field} /></Field>
                         <Field label="Langue de l'invitation"><select value={f.locale} onChange={(e) => set("locale", e.target.value as "fr" | "en")} className={field}><option value="fr">Français</option><option value="en">English</option></select></Field>

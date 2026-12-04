@@ -94,7 +94,7 @@ export function confirmLocal(
   return enter(
     roster,
     g,
-    Math.min(Math.max(Math.trunc(count) || 1, whoCount(w), 1), remaining),
+    w ? whoCount(w) : Math.min(Math.max(Math.trunc(count) || 1, 1), remaining),
     opId,
     w,
   );

@@ -92,7 +92,7 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
     const [camError, setCamError] = useState("");
     const [view, setView] = useState<View | null>(null);
     const [totals, setTotals] = useState(initialTotals);
-    const [count, setCount] = useState(1); // people entering (couple: the people other than the spouses)
+    const [count, setCount] = useState(1); // people entering (invitations other than a couple)
     const [pair, setPair] = useState({ guest: false, companion: false }); // couple: which spouse(s) enter
     const [loading, setLoading] = useState(false);
     const [q, setQ] = useState("");
@@ -175,12 +175,10 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
         if (r.kind === "choose") {
             const left = r.guest.seats - r.guest.arrived;
             if (isCouple(r.guest)) {
-                // by default the spouses still outside enter (fewer if fewer seats are left), plus any other people of the invitation
+                // by default the spouse(s) still outside enter; the staff untaps the one who isn't there
                 const out = missing(r.guest);
                 const both = out === "both" && left >= 2;
-                const p = { guest: both || out === "guest" || (out === "both" && left === 1), companion: both || out === "companion" };
-                setPair(p);
-                setCount(Math.max(0, left - whoCount(whoOf(p.guest, p.companion))));
+                setPair({ guest: both || out === "guest" || (out === "both" && left === 1), companion: both || out === "companion" });
             } else setCount(left);
         }
         if (r.kind !== "choose") feedback(d.tone);
@@ -275,7 +273,7 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
         const couple = isCouple(g);
         // couple: the spouses picked (or, when letting in a guest who declined, whoever is still outside) + the other people
         const who: Who | null = !couple ? null : force ? missing(g) : whoOf(pair.guest, pair.companion);
-        const n = force ? g.seats - g.arrived : couple ? whoCount(who) + count : count;
+        const n = force ? g.seats - g.arrived : couple ? whoCount(who) : count;
         if (n < 1) return;
         const opId = uid();
         try {
@@ -328,7 +326,6 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
     const d = view ? describe(view) : null;
     const remaining = view && "guest" in view ? view.guest.seats - view.guest.arrived : 0;
     const chosen = view && "guest" in view && isCouple(view.guest) ? whoCount(whoOf(pair.guest, pair.companion)) : 0;
-    const extraMax = Math.max(0, remaining - chosen); // couple: other people of the invitation who can still enter
 
     return (
         <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
@@ -417,7 +414,7 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
                                             const on = pair[p];
                                             return (
                                                 <button key={p} type="button" aria-pressed={on} disabled={inside || (!on && remaining - chosen < 1)}
-                                                    onClick={() => { setPair((x) => ({ ...x, [p]: !x[p] })); setCount((c) => Math.max(0, Math.min(c, remaining - chosen + (on ? 1 : -1)))); }}
+                                                    onClick={() => setPair((x) => ({ ...x, [p]: !x[p] }))}
                                                     className={`rounded-xl border px-3 py-4 font-serif text-2xl transition disabled:opacity-40 ${on ? "border-gold bg-gold/20 text-gold-soft" : "border-cream/20 text-cream/70"}`}>
                                                     {whoLabel(view.guest.companion, p)}
                                                     <span className="mt-1 block font-sans text-xs text-cream/60">{inside ? "déjà entré·e" : on ? "entre ✓" : "toucher pour ajouter"}</span>
@@ -425,16 +422,8 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
                                             );
                                         })}
                                     </div>
-                                    {(extraMax > 0 || count > 0) && (
-                                        <div className="flex items-center justify-center gap-4">
-                                            <span className="text-xs uppercase tracking-[0.15em] text-cream/60">Autres personnes</span>
-                                            <button aria-label="Moins" onClick={() => setCount((c) => Math.max(0, c - 1))} className={btnGhost}><Minus className="size-4" /></button>
-                                            <span className="w-10 font-serif text-4xl text-gold-soft">{count}</span>
-                                            <button aria-label="Plus" onClick={() => setCount((c) => Math.min(extraMax, c + 1))} className={btnGhost}><Plus className="size-4" /></button>
-                                        </div>
-                                    )}
-                                    <button disabled={loading || chosen + count < 1} onClick={() => confirm()} className={`${btnGold} w-full`}>
-                                        {chosen + count < 1 ? "Choisissez qui entre" : `Valider l'entrée${chosen === 2 ? " du couple" : chosen === 1 ? ` : ${whoLabel(view.guest.companion, pair.guest ? "guest" : "companion").toLowerCase()}` : ""}${count ? ` + ${count}` : ""}`}
+                                    <button disabled={loading || chosen < 1} onClick={() => confirm()} className={`${btnGold} w-full`}>
+                                        {chosen < 1 ? "Choisissez qui entre" : `Valider l'entrée ${chosen === 2 ? "du couple" : `: ${whoLabel(view.guest.companion, pair.guest ? "guest" : "companion").toLowerCase()} seul·e`}`}
                                     </button>
                                 </div>
                             )}
