@@ -123,14 +123,15 @@
             "desc": "Let us know if you will be joining us.",
             "yes": "With great pleasure",
             "no": "With regret, I can't make it",
-            "drink": "Your drink",
-            "drinkNone": "No preference",
             "submit": "Send my answer",
             "saving": "Sending…",
             "thanksYes": "Thank you! We can't wait to celebrate with you.",
             "thanksNo": "Thank you for letting us know. You will be missed.",
             "close": "Close",
-            "error": "Something went wrong, please try again."
+            "error": "Something went wrong, please try again.",
+            "drinkFor": "{who, select, husband {Husband's drink} wife {Wife's drink} other {Your drink}}",
+            "drinkPick": "Choose a drink…",
+            "drinkRequired": "Please choose a drink for each person."
         },
         "notFoundTitle": "Invitation not found",
         "notFoundText": "This link is not valid. Please check the message you received or contact the couple.",
@@ -141,6 +142,7 @@
         "dressCode": "Dress code: {value}",
         "passLocked": "Confirm your presence to receive your entrance QR code.",
         "download": "Download my QR code",
-        "addr": "Address"
+        "addr": "Address",
+        "drinkMissing": "Please tell us which drink you would like"
     }
 }

@@ -129,14 +129,15 @@
             "desc": "Dites-nous si vous serez des nôtres.",
             "yes": "Avec grand plaisir",
             "no": "Avec regret, je ne pourrai pas venir",
-            "drink": "Votre boisson",
-            "drinkNone": "Pas de préférence",
             "submit": "Envoyer ma réponse",
             "saving": "Envoi…",
             "thanksYes": "Merci ! Nous avons hâte de célébrer avec vous.",
             "thanksNo": "Merci de nous avoir répondu. Vous nous manquerez.",
             "close": "Fermer",
-            "error": "Une erreur est survenue, veuillez réessayer."
+            "error": "Une erreur est survenue, veuillez réessayer.",
+            "drinkFor": "{who, select, husband {Boisson de l'époux} wife {Boisson de l'épouse} other {Votre boisson}}",
+            "drinkPick": "Choisissez une boisson…",
+            "drinkRequired": "Merci de choisir une boisson pour chaque personne."
         },
         "notFoundTitle": "Invitation introuvable",
         "notFoundText": "Ce lien n'est pas valide. Vérifiez le message que vous avez reçu ou contactez les mariés.",
@@ -147,6 +148,7 @@
         "dressCode": "Tenue : {value}",
         "passLocked": "Confirmez votre présence pour recevoir votre QR code d'entrée.",
         "download": "Télécharger mon QR code",
-        "addr": "Adresse"
+        "addr": "Adresse",
+        "drinkMissing": "Dites-nous encore quelle boisson vous préférez"
     }
 }

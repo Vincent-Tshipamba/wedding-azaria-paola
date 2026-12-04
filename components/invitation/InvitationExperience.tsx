@@ -13,7 +13,7 @@ import { RsvpDialog, type Rsvp } from "./RsvpDialog";
 
 export type InvitationData = {
   token: string; qr: string; name: string; seats: number; companion: "none" | "wife" | "husband";
-  status: Rsvp["status"]; drink: string | null; tableName: string | null;
+  status: Rsvp["status"]; drink: string | null; companionDrink: string | null; tableName: string | null;
   events: { id: string; date: string; venue: string | null; address: string | null; dressCode: string | null }[];
   photo: string; caption: string; drinks: DrinkOption[]; // editable in Admin → Site / Boissons
 };
@@ -54,7 +54,7 @@ export function InvitationExperience({ data }: { data: InvitationData }) {
   const vertical = useVertical();
   const dates = useDates(data.events);
   const [phase, setPhase] = useState<Phase>("sealed");
-  const [rsvp, setRsvp] = useState<Rsvp>({ status: data.status, drink: data.drink });
+  const [rsvp, setRsvp] = useState<Rsvp>({ status: data.status, drink: data.drink, companionDrink: data.companionDrink });
   const [dialog, setDialog] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const justConfirmed = useRef(false);
@@ -101,7 +101,7 @@ export function InvitationExperience({ data }: { data: InvitationData }) {
       {shown === "open" && rsvp.status === "confirmed" && <Pass data={data} />}
       {shown === "open" && rsvp.status === "pending" && <PassLocked onRsvp={() => setDialog(true)} />}
 
-      <RsvpDialog open={dialog} onOpenChange={onDialogChange} token={data.token} current={rsvp} onSaved={onSaved} drinks={data.drinks} />
+      <RsvpDialog open={dialog} onOpenChange={onDialogChange} token={data.token} current={rsvp} onSaved={onSaved} drinks={data.drinks} companion={data.companion} />
     </main>
   );
 }
@@ -295,6 +295,10 @@ function InvitationPage({ data, rsvp, dates, vertical, onRsvp }: { data: Invitat
         <p className={cn("rounded-full px-3 py-1 text-xs", rsvp.status === "confirmed" ? "bg-emerald-500/15 text-emerald-300" : "bg-ember/15 text-ember")}>
           {rsvp.status === "confirmed" ? `✓ ${t("confirmed")}` : t("declined")}
         </p>
+      )}
+      {/* confirmed before drinks were required: ask for the missing choice */}
+      {rsvp.status === "confirmed" && (!rsvp.drink || (data.companion !== "none" && !rsvp.companionDrink)) && (
+        <button onClick={onRsvp} className="text-xs text-gold underline underline-offset-4">{t("drinkMissing")}</button>
       )}
 
       <div className="mt-1 flex w-full flex-col items-center gap-2">

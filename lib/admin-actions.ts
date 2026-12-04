@@ -28,6 +28,7 @@ export type GuestInput = {
   locale: "fr" | "en";
   status: (typeof STATUSES)[number];
   drink: string;
+  companionDrink: string; // couple invitation: the spouse's drink
   tableId: number | null;
   events: string[];
   notes: string;
@@ -91,9 +92,10 @@ async function eventSeatsUsed(eventId: string, exceptGuestId?: number) {
   return rows.reduce((a, r) => a + r.seats, 0);
 }
 
-// A drink from the list (Admin → Boissons), or null.
-async function validDrink(drink: string) {
+// A drink from the list (Admin → Boissons), or the one already saved (still kept if it was removed from the list since).
+async function validDrink(drink: string, current: string | null | undefined) {
   if (!drink) return null;
+  if (drink === current) return drink;
   const { drinks } = await getSiteContent();
   return drinks.some((d) => d.key === drink) ? drink : null;
 }
@@ -148,12 +150,14 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
     }
   }
 
-   const values = {
+  const [before] = input.id ? await db.select().from(guests).where(eq(guests.id, input.id)).limit(1) : [];
+  const values = {
     name, seats, status, companion, invitedBy, events,
     phone: input.phone.trim() || null,
     email: input.email.trim() || null,
     locale: input.locale === "en" ? ("en" as const) : ("fr" as const),
-    drink: await validDrink(input.drink),
+    drink: await validDrink(input.drink, before?.drink),
+    companionDrink: companion === "none" ? null : await validDrink(input.companionDrink, before?.companionDrink),
     tableId: input.tableId || null,
     notes: input.notes.trim() || null,
   };

@@ -5,7 +5,7 @@ import type { EventSetting, Guest, TableRow } from "@/db/schema";
 import { saveGuest, type GuestInput } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
 import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS } from "@/lib/config";
-import { drinkName, type DrinkOption } from "@/lib/site-shared";
+import { ROLE_LABELS_FR, drinkName, drinkRoles, type DrinkOption } from "@/lib/site-shared";
 import { wedding } from "@/lib/wedding";
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -17,7 +17,7 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings, dr
         id: guest?.id, name: guest?.name ?? "", phone: guest?.phone ?? "", email: guest?.email ?? "", seats: guest?.seats ?? 1,
         companion: guest?.companion ?? "none",
         invitedBy: guest?.invitedBy ?? "",
-        locale: guest?.locale ?? "fr", status: guest?.status ?? "pending", drink: guest?.drink ?? "", tableId: guest?.tableId ?? null,
+        locale: guest?.locale ?? "fr", status: guest?.status ?? "pending", drink: guest?.drink ?? "", companionDrink: guest?.companionDrink ?? "", tableId: guest?.tableId ?? null,
         events: guest?.events ?? wedding.events.map((e) => e.id), notes: guest?.notes ?? "",
     });
     const [error, setError] = useState("");
@@ -32,6 +32,18 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings, dr
 
     const setCompanion = (c: GuestInput["companion"]) =>
         setF((p) => ({ ...p, companion: c, seats: c === "none" ? (p.seats === 2 ? 1 : p.seats) : Math.max(p.seats, 2) }));
+
+    // Couple: the guest "with his wife" is the husband; each spouse has their own drink.
+    const roles = drinkRoles(f.companion);
+    const drinkField = (label: string, k: "drink" | "companionDrink") => (
+        <Field label={label}>
+            <select value={f[k]} onChange={(e) => set(k, e.target.value)} className={field}>
+                <option value="">Pas encore choisie</option>
+                {drinks.map((d) => <option key={d.key} value={d.key}>{d.fr}</option>)}
+                {f[k] && !drinks.some((d) => d.key === f[k]) && <option value={f[k]}>{drinkName(drinks, f[k])}</option>}
+            </select>
+        </Field>
+    );
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -69,7 +81,8 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings, dr
                         <Field label="E-mail"><input type="email" value={f.email} onChange={(e) => set("email", e.target.value)} className={field} /></Field>
                         <Field label="Langue de l'invitation"><select value={f.locale} onChange={(e) => set("locale", e.target.value as "fr" | "en")} className={field}><option value="fr">Français</option><option value="en">English</option></select></Field>
                         <Field label="Statut"><select value={f.status} onChange={(e) => set("status", e.target.value as GuestInput["status"])} className={field}>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></Field>
-                        <Field label="Boisson"><select value={f.drink} onChange={(e) => set("drink", e.target.value)} className={field}><option value="">—</option>{drinks.map((d) => <option key={d.key} value={d.key}>{d.fr}</option>)}{f.drink && !drinks.some((d) => d.key === f.drink) && <option value={f.drink}>{drinkName(drinks, f.drink)}</option>}</select></Field>
+                        {drinkField(roles.companion ? `Boisson (${ROLE_LABELS_FR[roles.guest].toLowerCase()})` : "Boisson", "drink")}
+                        {roles.companion && drinkField(`Boisson (${ROLE_LABELS_FR[roles.companion].toLowerCase()})`, "companionDrink")}
                         <Field label="Table">
                             <select value={f.tableId ?? ""} onChange={(e) => set("tableId", e.target.value ? Number(e.target.value) : null)} className={field}>
                                 <option value="">Non assignée</option>

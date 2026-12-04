@@ -20,8 +20,10 @@ function DrinkStats({ guests, drinks }: { guests: Guest[]; drinks: DrinkOption[]
     const counts = new Map<string, number>();
     let unknown = 0;
     for (const g of guests) {
-        if (g.drink) counts.set(g.drink, (counts.get(g.drink) ?? 0) + 1);
-        unknown += g.seats - (g.drink ? 1 : 0);
+        // one drink per person: the guest's and, for a couple, the spouse's; other seats are "not chosen yet"
+        const chosen = [g.drink, g.companion !== "none" ? g.companionDrink : null].filter((d): d is string => !!d);
+        for (const d of chosen) counts.set(d, (counts.get(d) ?? 0) + 1);
+        unknown += Math.max(0, g.seats - chosen.length);
     }
     const listed = drinks.map((d): [string, number] => [d.fr, counts.get(d.key) ?? 0]);
     const removed = [...counts].filter(([k]) => !drinks.some((d) => d.key === k)).map(([k, n]): [string, number] => [`${drinkName(drinks, k)} (retirée de la liste)`, n]);

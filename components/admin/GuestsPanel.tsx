@@ -5,7 +5,7 @@ import type { EventSetting, Guest, TableRow } from "@/db/schema";
 import { deleteGuest } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
 import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS } from "@/lib/config";
-import { drinkName, type DrinkOption } from "@/lib/site-shared";
+import { drinkName, drinkRoles, drinksSummary, type DrinkOption } from "@/lib/site-shared";
 import { GuestDialog } from "./GuestDialog";
 import { QrDialog, inviteUrl } from "./QrDialog";
 import { wedding } from "@/lib/wedding";
@@ -32,8 +32,8 @@ export function GuestsPanel({ guests, tables, settings, drinks }: { guests: Gues
 
     function exportCsv() {
         const rows = [
-            ["Invité", "Téléphone", "E-mail", "Places", "Statut", "Boisson", "Table", "Cérémonies", "Invité par", "Type", "Langue", "Lien d'invitation"],
-            ...guests.map((g) => [g.name, g.phone ?? "", g.email ?? "", g.seats, STATUS_LABELS[g.status], drinkName(drinks, g.drink), tableName(g.tableId), eventNames(g, " + "), g.invitedBy ? INVITER_LABELS[g.invitedBy] : "", g.companion === "none" ? "Seul(e)" : "Couple", g.locale, inviteUrl(g)]),
+            ["Invité", "Téléphone", "E-mail", "Places", "Statut", "Boisson", "Boisson du conjoint", "Table", "Cérémonies", "Invité par", "Type", "Langue", "Lien d'invitation"],
+            ...guests.map((g) => [g.name, g.phone ?? "", g.email ?? "", g.seats, STATUS_LABELS[g.status], drinkName(drinks, g.drink), drinkRoles(g.companion).companion ? drinkName(drinks, g.companionDrink) : "", tableName(g.tableId), eventNames(g, " + "), g.invitedBy ? INVITER_LABELS[g.invitedBy] : "", g.companion === "none" ? "Seul(e)" : "Couple", g.locale, inviteUrl(g)]),
         ];
         const csv = rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(",")).join("\n");
         const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })), download: "invites.csv" });
@@ -92,7 +92,7 @@ export function GuestsPanel({ guests, tables, settings, drinks }: { guests: Gues
                                 </td>
                                 <td className="px-4 py-3">{g.seats}</td>
                                 <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs ${BADGE[g.status]}`}>{STATUS_LABELS[g.status]}</span></td>
-                                <td className="px-4 py-3">{drinkName(drinks, g.drink) || "—"}</td>
+                                <td className="px-4 py-3">{drinksSummary(drinks, g) || "—"}</td>
                                 <td className="px-4 py-3">{tableName(g.tableId)}</td>
                                 <td className="px-4 py-3 text-xs text-cream/70">{eventNames(g, ", ") || "—"}</td>
                                 <td className="px-4 py-3">

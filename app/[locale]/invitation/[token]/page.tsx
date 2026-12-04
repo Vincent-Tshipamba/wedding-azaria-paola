@@ -30,7 +30,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ loc
     const site = await getSiteContent();
     return (
         <InvitationExperience
-            data={{ token, qr, name: guest.name, seats: guest.seats, companion: guest.companion, status: guest.status, drink: guest.drink, tableName: table?.name ?? null, events,
+            data={{ token, qr, name: guest.name, seats: guest.seats, companion: guest.companion, status: guest.status, drink: guest.drink, companionDrink: guest.companionDrink, tableName: table?.name ?? null, events,
                 photo: site.photos.invitation, caption: pick(site.texts.invitationCaption, locale), drinks: site.drinks }}
         />
     );

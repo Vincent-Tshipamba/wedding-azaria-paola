@@ -19,7 +19,8 @@ export const guests = pgTable("guests", {
   status: text("status", { enum: ["pending", "confirmed", "declined"] }).notNull().default("pending"),
   companion: text("companion", { enum: ["none", "wife", "husband"] }).notNull().default("none"), // couple invitation: who comes with the guest
   invitedBy: text("invited_by", { enum: ["paola", "azarias"] }), // which of the two spouses invited this guest (null = not specified yet)
-  drink: text("drink"),
+  drink: text("drink"), // the guest's drink (a key of the drinks list)
+  companionDrink: text("companion_drink"), // couple invitation: the spouse's drink
   events: jsonb("events").$type<string[]>().notNull().$defaultFn(() => []),
   tableId: integer("table_id").references(() => tables.id, { onDelete: "set null" }),
   notes: text("notes"),
