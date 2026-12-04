@@ -1,4 +1,5 @@
 // Client-only helpers: a local copy of the guest list + a queue of door actions to send later.
+import { hasCompanion, hasGuest, isCouple, onlyMissing, whoCount, type Who } from "@/lib/door-shared";
 import type { Op, ScanGuest, ScanResult, Totals } from "@/lib/scan-actions";
 
 const ROSTER = "door:roster:v1";
@@ -41,13 +42,20 @@ function enter(
   g: ScanGuest,
   n: number,
   opId: string,
+  who: Who | null = null,
 ): Out {
   const at = new Date().toISOString();
-  const guest = { ...g, arrived: Math.min(g.seats, g.arrived + n), at };
+  const guest = {
+    ...g,
+    arrived: Math.min(g.seats, g.arrived + n),
+    at,
+    guestIn: g.guestIn || hasGuest(who),
+    companionIn: g.companionIn || hasCompanion(who),
+  };
   return {
-    result: { kind: "ok", guest, entered: n },
+    result: { kind: "ok", guest, entered: n, who },
     roster: replace(roster, guest),
-    op: { id: opId, token: g.token, delta: n, at },
+    op: { id: opId, token: g.token, delta: n, at, who },
   };
 }
 
@@ -73,18 +81,22 @@ export function confirmLocal(
   count: number,
   force: boolean,
   opId: string,
+  who: Who | null = null,
 ): Out {
   const g = roster.find((x) => x.token === token);
   if (!g) return { result: { kind: "unknown" }, roster };
   if (g.status === "declined" && !force)
     return { result: { kind: "declined", guest: g }, roster };
   const remaining = g.seats - g.arrived;
-  if (remaining <= 0) return { result: { kind: "already", guest: g }, roster };
+  const w = isCouple(g) ? who : null;
+  if (remaining <= 0 || (w && (onlyMissing(g, w) !== w || whoCount(w) > remaining)))
+    return { result: { kind: "already", guest: g }, roster };
   return enter(
     roster,
     g,
-    Math.min(Math.max(Math.trunc(count) || 1, 1), remaining),
+    Math.min(Math.max(Math.trunc(count) || 1, whoCount(w), 1), remaining),
     opId,
+    w,
   );
 }
 
@@ -93,19 +105,23 @@ export function undoLocal(
   token: string,
   count: number,
   opId: string,
+  who: Who | null = null,
 ): Out {
   const g = roster.find((x) => x.token === token);
   if (!g) return { result: { kind: "unknown" }, roster };
   const n = Math.max(Math.trunc(count) || 1, 1);
+  const empty = g.arrived - n <= 0;
   const guest = {
     ...g,
     arrived: Math.max(0, g.arrived - n),
-    at: g.arrived - n <= 0 ? null : g.at,
+    at: empty ? null : g.at,
+    guestIn: !empty && !hasGuest(who) && !!g.guestIn,
+    companionIn: !empty && !hasCompanion(who) && !!g.companionIn,
   };
   return {
     result: { kind: "already", guest },
     roster: replace(roster, guest),
-    op: { id: opId, token, delta: -n, at: new Date().toISOString() },
+    op: { id: opId, token, delta: -n, at: new Date().toISOString(), who },
   };
 }
 

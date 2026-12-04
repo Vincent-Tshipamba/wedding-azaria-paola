@@ -4,17 +4,23 @@ import { db } from "@/db";
 import { checkins, guests, pushSubscriptions, tables, waiters, zones } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { getSiteContent } from "@/lib/site";
-import { drinksSummary, type Companion } from "@/lib/site-shared";
+import { isCouple, whoDrinks, whoLabel, type Who } from "@/lib/door-shared";
+import { drinkName, drinksSummary, type Companion } from "@/lib/site-shared";
 import { resolveWaiter } from "@/lib/waiter-session";
 
 export type BoardGuest = {
     id: number; name: string; seats: number; arrived: number; status: "pending" | "confirmed" | "declined";
     companion: Companion; drinks: string; notes: string | null; at: string | null;
+    /** couple: each spouse, whether they are in, and their drink */
+    people: { label: string; inside: boolean; drink: string }[];
 };
 export type BoardTable = { id: number; name: string; capacity: number; guests: BoardGuest[] };
 export type BoardZone = { id: number; name: string; tables: BoardTable[] };
 /** One entry validated at the door for a guest of this waiter's zone. */
-export type Arrival = { id: string; at: string; guestId: number; name: string; count: number; table: string; zone: string; drinks: string; seats: number; arrived: number };
+export type Arrival = {
+    id: string; at: string; guestId: number; name: string; count: number; table: string; zone: string; drinks: string; seats: number; arrived: number;
+    who: string | null; // couple: "Épouse" / "Époux" when one spouse came alone
+};
 export type Board = { waiter: { id: number; name: string }; team: string[]; zones: BoardZone[]; arrivals: Arrival[] };
 
 /** Everything the waiter's screen shows: their zone, its tables, guests (with drinks) and the latest arrivals. */
@@ -33,6 +39,13 @@ export async function getWaiterBoard(asId?: number): Promise<Board | null> {
     const view = (g: (typeof gs)[number]): BoardGuest => ({
         id: g.id, name: g.name, seats: g.seats, arrived: g.arrived, status: g.status, companion: g.companion,
         drinks: drinksSummary(drinks, g), notes: g.notes, at: g.checkedInAt?.toISOString() ?? null,
+        people: isCouple(g)
+            ? (["guest", "companion"] as const).map((p) => ({
+                label: whoLabel(g.companion, p),
+                inside: p === "guest" ? g.guestIn : g.companionIn,
+                drink: drinkName(drinks, p === "guest" ? g.drink : g.companionDrink),
+            }))
+            : [],
     });
     const expected = gs.filter((g) => g.status !== "declined" || g.arrived > 0); // a guest who declined but came anyway still shows
 
@@ -53,7 +66,8 @@ export async function getWaiterBoard(asId?: number): Promise<Board | null> {
         if (!g || !t) return [];
         return [{
             id: c.id, at: c.at.toISOString(), guestId: g.id, name: g.name, count: c.delta, table: t.name,
-            zone: (t.zoneId && zoneOf.get(t.zoneId)?.name) || "", drinks: drinksSummary(drinks, g), seats: g.seats, arrived: g.arrived,
+            zone: (t.zoneId && zoneOf.get(t.zoneId)?.name) || "", drinks: whoDrinks(drinks, g, c.who), seats: g.seats, arrived: g.arrived,
+            who: isCouple(g) && c.who && c.who !== "both" ? whoLabel(g.companion, c.who as Who) : null,
         }];
     });
 

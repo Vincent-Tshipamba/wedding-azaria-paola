@@ -1,4 +1,4 @@
-import { customType, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, customType, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -53,6 +53,8 @@ export const guests = pgTable("guests", {
   invitedAt: timestamp("invited_at", { withTimezone: true }), // when the invitation was sent
   checkedInAt: timestamp("checked_in_at", { withTimezone: true }), // last entry time (door scanner)
   arrived: integer("arrived").notNull().default(0), // how many of the reserved seats have entered
+  guestIn: boolean("guest_in").notNull().default(false), // couple invitation: the invited guest has entered
+  companionIn: boolean("companion_in").notNull().default(false), // couple invitation: the spouse has entered
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -74,6 +76,7 @@ export const checkins = pgTable("checkins", {
   id: text("id").primaryKey(),
   guestId: integer("guest_id").notNull().references(() => guests.id, { onDelete: "cascade" }),
   delta: integer("delta").notNull(),
+  who: text("who", { enum: ["guest", "companion", "both"] }), // couple: who entered (null = a count of people)
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });
 

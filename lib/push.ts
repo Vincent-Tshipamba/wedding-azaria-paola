@@ -3,7 +3,7 @@ import { sendNotification, WebPushError } from "web-push";
 import { db } from "@/db";
 import { guests, pushSubscriptions, tables, waiters } from "@/db/schema";
 import { getSiteContent } from "@/lib/site";
-import { drinksSummary } from "@/lib/site-shared";
+import { isCouple, whoDrinks, whoLabel, type Who } from "@/lib/door-shared";
 
 function vapid() {
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -13,7 +13,7 @@ function vapid() {
 }
 
 /** A guest was let in at the door: tell the waiters of their table's zone (on every phone they enabled alerts on). */
-export async function notifyArrival(guestId: number, count: number) {
+export async function notifyArrival(guestId: number, count: number, who: Who | null = null) {
     const keys = vapid();
     if (!keys) return;
     const [row] = await db
@@ -33,9 +33,10 @@ export async function notifyArrival(guestId: number, count: number) {
     if (!subs.length) return;
     const { drinks } = await getSiteContent();
     const g = row.guest;
+    const one = isCouple(g) && who && who !== "both"; // one spouse of a couple, arriving alone
     const payload = JSON.stringify({
-        title: `${g.name} est arrivé·e — ${row.table}`,
-        body: [`${count} personne${count > 1 ? "s" : ""} (${g.arrived}/${g.seats})`, drinksSummary(drinks, g) || "Boisson non choisie"].join(" · "),
+        title: `${one ? `${whoLabel(g.companion, who)} — ` : ""}${g.name} est arrivé·e — ${row.table}`,
+        body: [`${count} personne${count > 1 ? "s" : ""} (${g.arrived}/${g.seats})`, whoDrinks(drinks, g, who) || "Boisson non choisie"].join(" · "),
         tag: `arrival-${g.id}-${g.arrived}`,
         url: "/admin/service",
     });

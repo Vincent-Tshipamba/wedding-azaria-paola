@@ -32,7 +32,7 @@ function chime() {
 /** System notification while the screen is in the background (the push notifications cover a locked phone). */
 async function systemNotify(a: Arrival) {
     if (typeof Notification === "undefined" || Notification.permission !== "granted" || document.visibilityState === "visible") return;
-    const title = `${a.name} est arrivé·e — ${a.table}`;
+    const title = `${a.who ? `${a.who} — ` : ""}${a.name} est arrivé·e — ${a.table}`;
     const body = [`${plural(a.count, "personne")}`, a.drinks].filter(Boolean).join(" · ");
     try {
         const reg = await navigator.serviceWorker?.getRegistration();
@@ -166,6 +166,7 @@ export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) 
                             <div>
                                 <p className="text-xs uppercase tracking-[0.25em] text-gold">Arrivée · {a.table}</p>
                                 <p className="font-serif text-2xl text-cream">{a.name}</p>
+                                {a.who && <p className="text-sm font-medium text-gold-soft">{a.who} (seul·e pour l&apos;instant)</p>}
                                 <p className="text-sm text-cream/70">{plural(a.count, "personne")} · {a.arrived}/{a.seats} présent{a.arrived > 1 ? "s" : ""}</p>
                                 {a.drinks && <p className="mt-1 flex items-center gap-1.5 text-sm text-gold-soft"><GlassWater className="size-4 shrink-0" />{a.drinks}</p>}
                             </div>
@@ -182,7 +183,7 @@ export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) 
                         {board.arrivals.slice(0, 6).map((a) => (
                             <li key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                                 <span className="w-12 shrink-0 tabular-nums text-cream/50">{time(a.at)}</span>
-                                <span className="min-w-0 flex-1 truncate text-cream">{a.name} <span className="text-cream/50">· {a.table}</span></span>
+                                <span className="min-w-0 flex-1 truncate text-cream">{a.who && <span className="text-gold-soft">{a.who} · </span>}{a.name} <span className="text-cream/50">· {a.table}</span></span>
                                 <span className="shrink-0 text-xs text-gold-soft">+{a.count}</span>
                             </li>
                         ))}
@@ -232,7 +233,20 @@ function GuestRow({ g }: { g: BoardGuest }) {
                     {g.companion !== "none" && <span className="text-cream/50"> · couple</span>}
                     <span className="ml-1.5 text-xs text-cream/50">{g.arrived}/{g.seats}{g.at && g.arrived > 0 ? ` · ${time(g.at)}` : ""}</span>
                 </p>
-                <p className="flex items-center gap-1.5 text-sm text-gold-soft"><GlassWater className="size-3.5 shrink-0" />{g.drinks || <span className="text-cream/40">Boisson non choisie</span>}</p>
+                {g.people.length ? (
+                    <ul className="mt-0.5 space-y-0.5 text-sm">
+                        {g.people.map((p) => (
+                            <li key={p.label} className="flex items-center gap-1.5">
+                                {p.inside ? <CheckCircle2 className="size-3.5 shrink-0 text-emerald-300" /> : <Circle className="size-3.5 shrink-0 text-cream/30" />}
+                                <span className={p.inside ? "text-cream" : "text-cream/50"}>{p.label}</span>
+                                <GlassWater className="ml-1 size-3.5 shrink-0 text-gold-soft" />
+                                <span className="text-gold-soft">{p.drink || <span className="text-cream/40">non choisie</span>}</span>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="flex items-center gap-1.5 text-sm text-gold-soft"><GlassWater className="size-3.5 shrink-0" />{g.drinks || <span className="text-cream/40">Boisson non choisie</span>}</p>
+                )}
                 {g.notes && <p className="mt-0.5 text-xs text-cream/60">{g.notes}</p>}
                 {g.status === "declined" && <p className="text-xs text-ember">Avait décliné, entré quand même</p>}
             </div>

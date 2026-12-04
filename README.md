@@ -182,7 +182,7 @@ wedding-app/
 
 - **`guests`** — name, phone, email, `seats`, `companion` (`none` | `wife` | `husband`), `invitedBy` (`paola` | `azarias`),
   `locale` (language of the invitation), `status` (`pending` | `confirmed` | `declined`), `drink`, `events` (list of ceremony ids),
-  `tableId`, `notes`, `token` (random, in the invitation URL / QR), `invitedAt`, `arrived` (seats inside), `checkedInAt`.
+  `tableId`, `notes`, `token` (random, in the invitation URL / QR), `invitedAt`, `arrived` (seats inside), `guestIn` / `companionIn` (couple: which spouse is inside), `checkedInAt`.
 - **`guests.companionDrink`** — for a couple, the spouse's drink (`drink` is the guest's own).
 - **`tables`** — name, capacity, `zoneId`.
 - **`zones`** — name. New tables go to the first zone. A zone can have several waiters.
@@ -191,7 +191,7 @@ wedding-app/
 - **`site_content`** — editable public content, one JSON row per section (`hashtag`, `photos`, `gallery`, `story`, `texts`, `drinks`); a missing row = the default from `lib/wedding.ts` / `messages/*.json`.
 - **`media`** — images uploaded from the admin (served by `/api/media/<id>`, cached forever, unused ones deleted after an hour).
 - **`event_settings`** — per ceremony: `startsAt`, venue and address (FR/EN), `capacity`, dress code (FR/EN). Empty = default from `lib/wedding.ts`.
-- **`checkins`** — one row per door entry/undo; its id comes from the scanner so a replayed sync never counts twice.
+- **`checkins`** — one row per door entry/undo (`who`: guest / companion / both for a couple); its id comes from the scanner so a replayed sync never counts twice.
 
 Ceremonies (ids, fixed list): `customary` (24 Jan 2027), `civil` (31 Jan), `talk` — wedding talk at the Kingdom Hall (31 Jan, 16:00),
 `party` — *Soirée dansante* / "Evening Dance Party" (31 Jan, 19:30). All defaults are **sample values**: edit them in the admin.
@@ -231,6 +231,7 @@ Invalid links show a friendly "Invitation not found" page.
 
 ### 8.4 Door scanner (`/admin/scan`)
 Camera reads the QR (≈8 times per second). Rules: single guest → checked in immediately (green); party → staff chooses how many enter now;
+**couple → staff taps who enters: "Époux", "Épouse" or both** (they can arrive separately; the second one is let in at the next scan, and the waiters are told which spouse arrived);
 already inside → orange with the time; declined → red, with an explicit "let in anyway"; invalid QR → red; mistaken entry → "Annuler".
 Also: manual **name search** (dead phone / unreadable QR), live "entered / expected" counter, last actions, sound + vibration.
 A second password (`SCANNER_PASSWORD`) gives door staff access to the scanner only.

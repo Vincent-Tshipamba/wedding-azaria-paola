@@ -6,6 +6,7 @@ import { Camera, CameraOff, Minus, Plus, RefreshCw, Search, Undo2, WifiOff } fro
 import { logout } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
 import { InstallButton } from "./InstallButton";
+import { isCouple, missing, whoCount, whoLabel, whoOf, type Who } from "@/lib/door-shared";
 import { confirmLocal, decideLocal, loadQueue, loadRoster, saveQueue, saveRoster, searchLocal, totalsLocal, uid, undoLocal } from "@/lib/door-offline";
 import { confirmEntry, getRoster, scanToken, searchGuests, syncOps, undoEntry, type Op, type ScanGuest, type ScanResult, type Totals } from "@/lib/scan-actions";
 
@@ -67,9 +68,9 @@ function parseToken(raw: string): string | null {
 
 function describe(v: View): { tone: Tone; title: string; guest?: ScanGuest } {
     switch (v.kind) {
-        case "ok": return { tone: "ok", title: "Bienvenue !", guest: v.guest };
+        case "ok": return { tone: "ok", title: v.who && v.who !== "both" ? `Bienvenue ! Entrée : ${whoLabel(v.guest.companion, v.who).toLowerCase()}` : "Bienvenue !", guest: v.guest };
         case "already": return { tone: "warn", title: `Déjà validé${v.guest.at ? ` à ${hhmm(v.guest.at)}` : ""}`, guest: v.guest };
-        case "choose": return { tone: "warn", title: "Combien de personnes entrent ?", guest: v.guest };
+        case "choose": return { tone: "warn", title: isCouple(v.guest) ? "Qui entre ?" : "Combien de personnes entrent ?", guest: v.guest };
         case "declined": return { tone: "bad", title: "A décliné l'invitation", guest: v.guest };
         case "unknown": return { tone: "bad", title: "QR code invalide" };
         default: return { tone: "bad", title: "Erreur : réessayez" };
@@ -91,7 +92,8 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
     const [camError, setCamError] = useState("");
     const [view, setView] = useState<View | null>(null);
     const [totals, setTotals] = useState(initialTotals);
-    const [count, setCount] = useState(1);
+    const [count, setCount] = useState(1); // people entering (couple: the people other than the spouses)
+    const [pair, setPair] = useState({ guest: false, companion: false }); // couple: which spouse(s) enter
     const [loading, setLoading] = useState(false);
     const [q, setQ] = useState("");
     const [hits, setHits] = useState<ScanGuest[]>([]);
@@ -170,9 +172,19 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
         const d = describe(r);
         setView(r);
         if (t) setTotals(t);
-        if (r.kind === "choose") setCount(r.guest.seats - r.guest.arrived);
+        if (r.kind === "choose") {
+            const left = r.guest.seats - r.guest.arrived;
+            if (isCouple(r.guest)) {
+                // by default the spouses still outside enter (fewer if fewer seats are left), plus any other people of the invitation
+                const out = missing(r.guest);
+                const both = out === "both" && left >= 2;
+                const p = { guest: both || out === "guest" || (out === "both" && left === 1), companion: both || out === "companion" };
+                setPair(p);
+                setCount(Math.max(0, left - whoCount(whoOf(p.guest, p.companion))));
+            } else setCount(left);
+        }
         if (r.kind !== "choose") feedback(d.tone);
-        if (r.kind === "ok") addLog(`${r.guest.name}: ${r.entered} entrée${r.entered > 1 ? "s" : ""}`, "ok");
+        if (r.kind === "ok") addLog(`${r.guest.name}: ${r.who && r.who !== "both" ? whoLabel(r.guest.companion, r.who).toLowerCase() : `${r.entered} entrée${r.entered > 1 ? "s" : ""}`}`, "ok");
         else if (r.kind === "already") addLog(`${r.guest.name}: déjà validé`, "warn");
         else if (r.kind === "declined") addLog(`${r.guest.name}: avait décliné`, "bad");
         else if (r.kind === "unknown") addLog("QR code invalide", "bad");
@@ -260,12 +272,16 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
         if (!view || !("guest" in view)) return;
         setLoading(true);
         const g = view.guest;
-        const n = force ? g.seats - g.arrived : count;
+        const couple = isCouple(g);
+        // couple: the spouses picked (or, when letting in a guest who declined, whoever is still outside) + the other people
+        const who: Who | null = !couple ? null : force ? missing(g) : whoOf(pair.guest, pair.companion);
+        const n = force ? g.seats - g.arrived : couple ? whoCount(who) + count : count;
+        if (n < 1) return;
         const opId = uid();
         try {
             const out = await withFallback(
-                async () => { const r = await confirmEntry(g.token, n, force, opId); if ("guest" in r.result) patchRoster(r.result.guest); return r; },
-                () => { const r = confirmLocal(rosterRef.current, g.token, n, force, opId); setRoster(r.roster); enqueue(r.op); return { result: r.result, totals: totalsLocal(r.roster) }; },
+                async () => { const r = await confirmEntry(g.token, n, force, opId, who); if ("guest" in r.result) patchRoster(r.result.guest); return r; },
+                () => { const r = confirmLocal(rosterRef.current, g.token, n, force, opId, who); setRoster(r.roster); enqueue(r.op); return { result: r.result, totals: totalsLocal(r.roster) }; },
             );
             show(out.result, out.totals);
         } catch {
@@ -278,12 +294,12 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
     const undo = async () => {
         if (view?.kind !== "ok") return;
         setLoading(true);
-        const { guest, entered } = view;
+        const { guest, entered, who = null } = view;
         const opId = uid();
         try {
             const t = await withFallback(
-                async () => { const r = await undoEntry(guest.token, entered, opId); return r; },
-                () => { const r = undoLocal(rosterRef.current, guest.token, entered, opId); setRoster(r.roster); enqueue(r.op); return totalsLocal(r.roster); },
+                async () => { const r = await undoEntry(guest.token, entered, opId, who); return r; },
+                () => { const r = undoLocal(rosterRef.current, guest.token, entered, opId, who); setRoster(r.roster); enqueue(r.op); return totalsLocal(r.roster); },
             );
             setTotals(t);
             if (online) void refreshRoster();
@@ -311,6 +327,8 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
 
     const d = view ? describe(view) : null;
     const remaining = view && "guest" in view ? view.guest.seats - view.guest.arrived : 0;
+    const chosen = view && "guest" in view && isCouple(view.guest) ? whoCount(whoOf(pair.guest, pair.companion)) : 0;
+    const extraMax = Math.max(0, remaining - chosen); // couple: other people of the invitation who can still enter
 
     return (
         <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
@@ -381,12 +399,46 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
                                     <p className="mt-1 text-lg text-cream">
                                         {d.guest.tableName ? `Table ${d.guest.tableName}${d.guest.zoneName ? ` · ${d.guest.zoneName}` : ""}` : "Table non assignée"} · {d.guest.arrived}/{d.guest.seats} présent{d.guest.arrived > 1 ? "s" : ""}
                                     </p>
+                                    {isCouple(d.guest) && (
+                                        <p className="mt-1 text-sm text-cream/70">
+                                            {(["guest", "companion"] as const).map((p) => `${whoLabel(d.guest!.companion, p)} ${(p === "guest" ? d.guest!.guestIn : d.guest!.companionIn) ? "✓ entré·e" : ": pas encore"}`).join(" · ")}
+                                        </p>
+                                    )}
                                     {d.guest.status === "pending" && <p className="mt-1 text-sm text-gold-soft">Présence non confirmée</p>}
                                     {d.guest.notes && <p className="mt-2 rounded-lg bg-black/30 px-3 py-2 text-sm text-cream/80">{d.guest.notes}</p>}
                                 </>
                             )}
 
-                            {view?.kind === "choose" && (
+                            {view?.kind === "choose" && isCouple(view.guest) && (
+                                <div className="mt-4 space-y-3">
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {(["guest", "companion"] as const).map((p) => {
+                                            const inside = p === "guest" ? view.guest.guestIn : view.guest.companionIn;
+                                            const on = pair[p];
+                                            return (
+                                                <button key={p} type="button" aria-pressed={on} disabled={inside || (!on && remaining - chosen < 1)}
+                                                    onClick={() => { setPair((x) => ({ ...x, [p]: !x[p] })); setCount((c) => Math.max(0, Math.min(c, remaining - chosen + (on ? 1 : -1)))); }}
+                                                    className={`rounded-xl border px-3 py-4 font-serif text-2xl transition disabled:opacity-40 ${on ? "border-gold bg-gold/20 text-gold-soft" : "border-cream/20 text-cream/70"}`}>
+                                                    {whoLabel(view.guest.companion, p)}
+                                                    <span className="mt-1 block font-sans text-xs text-cream/60">{inside ? "déjà entré·e" : on ? "entre ✓" : "toucher pour ajouter"}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {(extraMax > 0 || count > 0) && (
+                                        <div className="flex items-center justify-center gap-4">
+                                            <span className="text-xs uppercase tracking-[0.15em] text-cream/60">Autres personnes</span>
+                                            <button aria-label="Moins" onClick={() => setCount((c) => Math.max(0, c - 1))} className={btnGhost}><Minus className="size-4" /></button>
+                                            <span className="w-10 font-serif text-4xl text-gold-soft">{count}</span>
+                                            <button aria-label="Plus" onClick={() => setCount((c) => Math.min(extraMax, c + 1))} className={btnGhost}><Plus className="size-4" /></button>
+                                        </div>
+                                    )}
+                                    <button disabled={loading || chosen + count < 1} onClick={() => confirm()} className={`${btnGold} w-full`}>
+                                        {chosen + count < 1 ? "Choisissez qui entre" : `Valider l'entrée${chosen === 2 ? " du couple" : chosen === 1 ? ` : ${whoLabel(view.guest.companion, pair.guest ? "guest" : "companion").toLowerCase()}` : ""}${count ? ` + ${count}` : ""}`}
+                                    </button>
+                                </div>
+                            )}
+                            {view?.kind === "choose" && !isCouple(view.guest) && (
                                 <div className="mt-4 space-y-3">
                                     <div className="flex items-center justify-center gap-4">
                                         <button aria-label="Moins" onClick={() => setCount((c) => Math.max(1, c - 1))} className={btnGhost}><Minus className="size-4" /></button>
