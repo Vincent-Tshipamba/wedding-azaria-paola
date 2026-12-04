@@ -1,4 +1,4 @@
-# Wedding app — Paola Odimba & Azaria Mbiye (Kinshasa, DR Congo)
+# Wedding app — Azaria Mbiye & Paola Odimba  (Kinshasa, DR Congo)
 
 ## Name correction (important)
 - The groom is **Azaria Mbiye**. Earlier notes and code may say "Azarias" or "Lubobo": both are wrong.

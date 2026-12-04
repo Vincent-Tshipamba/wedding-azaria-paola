@@ -1,6 +1,6 @@
-# Paola & Azaria — Wedding App
+# Azaria & Paola — Wedding App
 
-A complete wedding website and guest-management app for one couple (Paola Odimba & Azaria Mbiye).
+A complete wedding website and guest-management app for one couple (Azaria Mbiye & Paola Odimba).
 It is built to become generic later, but today everything is specific to this couple.
 
 | Part | Who uses it | Where |

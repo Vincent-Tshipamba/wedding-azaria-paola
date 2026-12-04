@@ -17,7 +17,7 @@ const Title = ({ kicker, children }: { kicker: string; children: React.ReactNode
 );
 
 export function Marquee({ date, hashtag }: { date?: string; hashtag: string }) {
-    const item = `${wedding.couple.bride.firstName} & ${wedding.couple.groom.firstName}  ✦  ${date ? `${dotDate(date)}  ✦  ` : ""}${hashtag}  ✦  `;
+    const item = `${wedding.couple.groom.firstName} & ${wedding.couple.bride.firstName}  ✦  ${date ? `${dotDate(date)}  ✦  ` : ""}${hashtag}  ✦  `;
     return (
         <div className="overflow-hidden border-y border-gold/20 bg-crimson/20 py-4" aria-hidden>
             <div className="flex w-max animate-marquee whitespace-pre font-serif text-2xl text-gold-soft">
@@ -143,7 +143,7 @@ export function Events({ events }: { events: EventInfo[] }) {
                     const d = new Date(e.date);
                     return (
                         <FadeContent key={e.id} blur delay={i * 150} duration={900} className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
-                            <SpotlightCard className="h-full !border-gold/20 !bg-surface text-center" spotlightColor="rgba(230,57,70,0.25)">
+                            <SpotlightCard className="h-full border-gold/20! bg-surface! text-center" spotlightColor="rgba(230,57,70,0.25)">
                                 <p className="text-xs uppercase tracking-[0.35em] text-ember">{f.dateTime(d, { weekday: "long" })}</p>
                                 <p className="mt-2 font-serif text-8xl leading-none text-gold-soft">{f.dateTime(d, { day: "numeric" })}</p>
                                 <p className="font-serif text-2xl uppercase tracking-widest text-cream">{f.dateTime(d, { month: "long", year: "numeric" })}</p>
