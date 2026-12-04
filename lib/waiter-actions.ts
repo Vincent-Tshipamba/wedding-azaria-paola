@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth";
 import { getSiteContent } from "@/lib/site";
 import { isCouple, whoDrinks, whoLabel, type Who } from "@/lib/door-shared";
 import { drinkName, drinksSummary, type Companion } from "@/lib/site-shared";
+import { testPush } from "@/lib/push";
 import { resolveWaiter } from "@/lib/waiter-session";
 
 export type BoardGuest = {
@@ -86,17 +87,25 @@ export async function getWaiterBoard(asId?: number): Promise<Board | null> {
 }
 
 /** This phone accepted push notifications: remember it for the signed-in waiter (not for the admin's preview). */
-export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }): Promise<{ ok: boolean }> {
+export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }): Promise<{ ok: boolean; error?: string }> {
     const s = await getSession();
-    if (s?.role !== "waiter") return { ok: false };
-    const w = await resolveWaiter();
+    const w = s?.role === "waiter" ? await resolveWaiter() : null;
+    if (!w) return { ok: false, error: "Session expirée : rouvrez votre lien personnel." };
     const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint.slice(0, 1000) : "";
     const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh.slice(0, 200) : "";
     const auth = typeof sub?.keys?.auth === "string" ? sub.keys.auth.slice(0, 100) : "";
-    if (!w || !endpoint.startsWith("https://") || !p256dh || !auth) return { ok: false };
+    if (!endpoint.startsWith("https://") || !p256dh || !auth) return { ok: false, error: "Abonnement reçu incomplet." };
     await db
         .insert(pushSubscriptions)
         .values({ endpoint, waiterId: w.id, p256dh, auth })
         .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: { waiterId: w.id, p256dh, auth } });
     return { ok: true };
+}
+
+/** "Tester": sends a notification to every phone of the signed-in waiter. */
+export async function sendTestPush(): Promise<{ sent: number; total: number; error: string | null }> {
+    const s = await getSession();
+    const w = s?.role === "waiter" ? await resolveWaiter() : null;
+    if (!w) return { sent: 0, total: 0, error: "Session expirée : rouvrez votre lien personnel." };
+    return testPush(w.id);
 }

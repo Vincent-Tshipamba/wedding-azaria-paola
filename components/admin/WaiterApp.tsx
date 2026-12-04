@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, BellRing, CheckCircle2, Circle, CircleDot, GlassWater, WifiOff, X } from "lucide-react";
 import { btnGhost, btnGold } from "@/lib/admin-ui";
-import { getWaiterBoard, savePushSubscription, type Arrival, type Board, type BoardGuest } from "@/lib/waiter-actions";
+import { getWaiterBoard, savePushSubscription, sendTestPush, type Arrival, type Board, type BoardGuest } from "@/lib/waiter-actions";
 import { cn } from "@/lib/utils";
+import { InstallButton } from "./InstallButton";
 
 const POLL_MS = 5000;
 const time = (iso: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Kinshasa", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -41,30 +42,79 @@ async function systemNotify(a: Arrival) {
     } catch { /* not allowed on this device */ }
 }
 
-const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 function keyBytes(base64url: string) {
     const b64 = (base64url + "=".repeat((4 - (base64url.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
     return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
+const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) => !!a && a.byteLength === b.length && new Uint8Array(a).every((x, i) => x === b[i]);
 
-/** Ask the phone for push notifications so arrivals reach the waiter even with the screen locked.
- *  iPhone: only works once the app is added to the home screen (Share → "Sur l'écran d'accueil"). */
-async function subscribePush(): Promise<"on" | "unsupported" | "denied"> {
-    if (!VAPID || !("serviceWorker" in navigator) || !("PushManager" in window)) return "unsupported";
-    const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
-    await navigator.serviceWorker.ready;
-    if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") return "denied";
-    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID) }));
-    const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-    return (await savePushSubscription(json)).ok ? "on" : "unsupported";
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia("(display-mode: standalone)").matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;
+
+type PushState =
+    | { s: "on" }
+    | { s: "denied" | "insecure" | "ios-browser" | "no-api" | "not-configured" }
+    | { s: "error"; detail: string };
+
+/** What prevents push notifications on this phone, before even asking (null = nothing). */
+function pushBlocker(key: string): PushState | null {
+    if (!window.isSecureContext) return { s: "insecure" };
+    if (isIos() && !standalone()) return { s: "ios-browser" }; // iPhone: only the app added to the home screen can receive them
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return { s: "no-api" };
+    if (!key) return { s: "not-configured" };
+    return null;
 }
 
-export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) {
+/** Ask for the permission. Must be called straight from the tap, before any await: iPhone and Firefox ignore a later request. */
+function askPermission(): Promise<NotificationPermission> {
+    if (typeof Notification === "undefined") return Promise.resolve("denied");
+    if (Notification.permission !== "default") return Promise.resolve(Notification.permission);
+    return new Promise((resolve) => {
+        const p = Notification.requestPermission(resolve); // older Safari only supports the callback
+        p?.then(resolve, () => resolve("denied"));
+    });
+}
+
+function timeout<T>(p: Promise<T>, ms: number, what: string) {
+    return Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(what)), ms))]);
+}
+
+/** Subscribe this phone to push (permission already granted) and save it for the signed-in waiter. */
+async function subscribePush(key: string): Promise<PushState> {
+    try {
+        const reg = await timeout(
+            (async () => { if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register("/sw.js"); return navigator.serviceWorker.ready; })(),
+            15000, "le service worker ne démarre pas",
+        );
+        const appKey = keyBytes(key);
+        let sub = await reg.pushManager.getSubscription();
+        if (sub && !sameKey(sub.options.applicationServerKey, appKey)) { await sub.unsubscribe(); sub = null; } // keys changed on the server
+        sub ??= await timeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey }), 20000, "pas de réponse du service de notifications");
+        const saved = await savePushSubscription(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } });
+        return saved.ok ? { s: "on" } : { s: "error", detail: saved.error ?? "enregistrement refusé" };
+    } catch (e) {
+        const err = e as Error;
+        // e.g. AbortError "push service not available": phones without Google services (some Huawei…), or a browser with push disabled
+        return { s: "error", detail: `${err?.name && err.name !== "Error" ? `${err.name} : ` : ""}${err?.message || String(e)}` };
+    }
+}
+
+const PUSH_HELP: Record<Exclude<PushState["s"], "on">, string> = {
+    denied: "Notifications bloquées. Android (Chrome) : touchez le cadenas ou ⋮ → Paramètres du site → Notifications → Autoriser, puis réessayez. iPhone : Réglages → Notifications → A&P Service.",
+    insecure: "Cette page n'est pas en HTTPS : les notifications et l'installation sont impossibles. Ouvrez le lien du site en https://.",
+    "ios-browser": "Sur iPhone, les notifications ne marchent que depuis l'app : touchez Partager → « Sur l'écran d'accueil », ouvrez A&P Service depuis l'écran d'accueil, puis « Activer les alertes ».",
+    "no-api": "Ce navigateur ne gère pas les notifications. Ouvrez le lien dans Chrome (Android) ou Safari (iPhone).",
+    "not-configured": "Notifications non configurées sur le serveur (clés VAPID manquantes) : prévenez l'organisation.",
+    error: "Impossible d'activer les notifications sur ce téléphone.",
+};
+
+export function WaiterApp({ initial, asId, pushKey }: { initial: Board; asId?: number; pushKey: string }) {
     const [board, setBoard] = useState(initial);
     const [offline, setOffline] = useState(false);
     const [toasts, setToasts] = useState<Arrival[]>([]);
     const [alerts, setAlerts] = useState(false);
-    const [pushState, setPushState] = useState<"on" | "unsupported" | "denied" | null>(null);
+    const [push, setPush] = useState<PushState | null>(null);
+    const [test, setTest] = useState("");
     const seen = useRef(new Set(initial.arrivals.map((a) => a.id)));
 
     const refresh = useCallback(async () => {
@@ -100,16 +150,35 @@ export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) 
         return () => clearTimeout(id);
     }, [toasts]);
 
+    // Permission already given earlier: renew this phone's subscription silently (new link, new keys…).
+    useEffect(() => {
+        if (asId || pushBlocker(pushKey) || Notification.permission !== "granted") return;
+        let live = true;
+        void subscribePush(pushKey).then((r) => { if (live) setPush(r); });
+        return () => { live = false; };
+    }, [asId, pushKey]);
+
     const enableAlerts = async () => {
         chime(); // a tap is needed before a phone lets the page play sound
         setAlerts(true);
         if (asId) return; // admin preview: never register the admin's phone as the waiter's
+        const blocked = pushBlocker(pushKey);
+        if (blocked?.s === "insecure" || blocked?.s === "ios-browser" || blocked?.s === "no-api") return setPush(blocked);
+        const permission = await askPermission(); // first thing after the tap
+        if (permission !== "granted") return setPush({ s: "denied" });
+        if (blocked) return setPush(blocked); // keys missing: the permission still lets the page notify while in the background
+        setPush(await subscribePush(pushKey));
+    };
+
+    const sendTest = async () => {
+        setTest("Envoi…");
         try {
-            setPushState(await subscribePush());
+            const r = await sendTestPush();
+            setTest(r.sent ? `Envoyée à ${r.sent} téléphone${r.sent > 1 ? "s" : ""}. Rien reçu ? Vérifiez que les notifications de l'app ne sont pas coupées dans les réglages du téléphone.`
+                : r.error ? `Échec : ${r.error}` : "Aucun téléphone enregistré : touchez « Activer les alertes ».");
         } catch {
-            setPushState("unsupported");
+            setTest("Échec : pas de connexion.");
         }
-        if (typeof Notification !== "undefined" && Notification.permission === "default") await Notification.requestPermission().catch(() => "denied");
     };
 
     const all = board.zones.flatMap((z) => z.tables.flatMap((t) => t.guests));
@@ -133,19 +202,28 @@ export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) 
                         {board.team.length > 0 && ` · avec ${board.team.join(", ")}`}
                     </p>
                 </div>
-                <button onClick={enableAlerts} className={alerts ? btnGhost : btnGold}>
-                    {alerts ? <BellRing className="size-4" /> : <Bell className="size-4" />}
-                    {alerts ? "Alertes activées" : "Activer les alertes"}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                    {!asId && <InstallButton />}
+                    <button onClick={enableAlerts} className={alerts ? btnGhost : btnGold}>
+                        {alerts ? <BellRing className="size-4" /> : <Bell className="size-4" />}
+                        {alerts ? "Alertes activées" : "Activer les alertes"}
+                    </button>
+                </div>
             </header>
 
-            {pushState === "on" && <p className="mb-4 text-sm text-emerald-300">Notifications activées : vous serez prévenu·e même écran verrouillé.</p>}
-            {pushState === "denied" && <p className="mb-4 text-sm text-ember">Notifications refusées : autorisez-les dans les réglages du navigateur, ou gardez cet écran ouvert.</p>}
-            {pushState === "unsupported" && (
-                <p className="mb-4 text-sm text-gold-soft">
-                    Notifications indisponibles sur ce téléphone : gardez cet écran ouvert (son et vibration à chaque arrivée).
-                    Sur iPhone, ajoutez d&apos;abord l&apos;app à l&apos;écran d&apos;accueil (Partager → « Sur l&apos;écran d&apos;accueil »).
-                </p>
+            {push?.s === "on" && (
+                <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-emerald-300">
+                    <span>Notifications activées : vous serez prévenu·e même écran verrouillé.</span>
+                    <button onClick={sendTest} className="text-xs text-gold underline-offset-4 hover:underline">Envoyer une notification test</button>
+                    {test && <p className="w-full text-xs text-cream/70">{test}</p>}
+                </div>
+            )}
+            {push && push.s !== "on" && (
+                <div role="status" className="mb-4 space-y-1 rounded-lg border border-gold/30 bg-gold/10 px-3 py-2 text-sm text-gold-soft">
+                    <p>{PUSH_HELP[push.s]}</p>
+                    {push.s === "error" && <p className="text-xs text-cream/60">Détail : {push.detail}</p>}
+                    <p className="text-xs text-cream/60">En attendant, gardez cet écran ouvert : chaque arrivée sonne et vibre.</p>
+                </div>
             )}
             {offline && <p className="mb-4 flex items-center gap-2 rounded-lg bg-ember/15 px-3 py-2 text-sm text-ember"><WifiOff className="size-4" />Pas de connexion, nouvelle tentative…</p>}
 

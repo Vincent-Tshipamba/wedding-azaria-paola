@@ -35,16 +35,18 @@ export async function createSession(role: "waiter", waiter: { id: number; token:
 export async function createSession(role: Role, waiter?: { id: number; token: string }) {
   // The waiter's link token is kept in the session: regenerating the link (or deleting the waiter) signs them out.
   const claims = role === "waiter" && waiter ? { role, wid: waiter.id, wt: waiter.token } : { role };
+  // waiters often get their link well before the wedding; "Nouveau lien" still signs them out at any time
+  const days = role === "waiter" ? 60 : 7;
   const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: "HS256" })
-    .setExpirationTime("7d")
+    .setExpirationTime(`${days}d`)
     .sign(secret());
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: 60 * 60 * 24 * days,
   });
 }
 

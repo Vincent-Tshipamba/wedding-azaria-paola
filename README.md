@@ -81,7 +81,7 @@ Then copy this project's `app/`, `components/`, `db/`, `i18n/`, `lib/`, `message
 | `SCANNER_PASSWORD` | *Optional.* A second password that only opens `/admin/scan` (for door staff) |
 | `AUTH_SECRET` | 16+ random characters. `openssl rand -base64 32` or `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `NEXT_PUBLIC_APP_URL` | Public address, e.g. `https://our-wedding.com`. **Baked in at build time**: QR codes and invitation links use it. Rebuild if you change it |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | *Optional.* Push notifications to the waiters' phones. Generate once with `npx web-push generate-vapid-keys`; subject = `mailto:` + your address. Without them the waiter screen only alerts while it is open. The public key is baked in at build time |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | *Optional.* Push notifications to the waiters' phones. Generate once with `npx web-push generate-vapid-keys`; subject = `mailto:` + your address. Without them the waiter screen only alerts while it is open. Read at run time: after setting them on the host, a restart is enough |
 
 Get the two database strings in Supabase → **Connect**. Use the *pooler* strings, not the "Direct connection"
 (`db.xxx.supabase.co` is IPv6-only and fails on many networks). URL-encode special characters of the password
@@ -246,6 +246,10 @@ Each waiter opens their **personal link** (no password). Their screen shows thei
 **each person's drink** (couple: husband's and wife's), notes, and "Tout le monde est là ✓" per table. When the door lets a guest in, every waiter of
 that table's zone gets a pop-up with chime and vibration (screen open, refreshed every 5 s) and a **push notification** (phone locked; needs the VAPID keys,
 "Activer les alertes" on the phone, and on iPhone the app added to the home screen). Waiters cannot open the admin or the scanner.
+If notifications cannot be turned on, the screen says why (not HTTPS, iPhone outside the home-screen app, blocked in the settings, keys missing
+on the server, phone without a push service…), and "Envoyer une notification test" checks the whole chain once it is on.
+**Install:** "Installer l'app" on the service screen (Android/desktop) or Share → "Sur l'écran d'accueil" (iPhone). The installed app opens on the
+waiter's personal link, so it is signed in even where it does not share the browser's cookies (iPhone). A "Collez votre lien" box helps otherwise.
 
 ### 8.6 Installable apps (PWA)
 Three apps from the same site: **A&P Admin** (`/admin`), **A&P Entrée** (`/admin/scan`) and **A&P Service** (`/admin/service`), each with its own icon.
