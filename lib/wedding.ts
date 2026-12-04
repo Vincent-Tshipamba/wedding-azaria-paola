@@ -1,5 +1,9 @@
 // Single source of truth for the couple's page.
 // Later this will come from the database / admin. Replace every TODO.
+
+/** What someone who did NOT come through an invitation link sees: "none" = no dates or ceremonies, "all" = everything. */
+export const UNKNOWN_VISITOR_SEES = "none" as "none" | "all";
+
 export type WeddingEvent = {
   id: string;
   title: string;

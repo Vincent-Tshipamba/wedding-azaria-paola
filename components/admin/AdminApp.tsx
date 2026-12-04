@@ -5,14 +5,14 @@ import type { EventSetting, Guest, TableRow } from "@/db/schema";
 import { logout } from "@/lib/admin-actions";
 import { btnGhost, btnGold } from "@/lib/admin-ui";
 import { DRINKS, drinkLabel } from "@/lib/config";
-import { EventsPanel } from "./EventsPanel";
+import { EventsPanel, type EventDefaults } from "./EventsPanel";
 import { InstallButton } from "./InstallButton";
 import { GuestsPanel } from "./GuestsPanel";
 import { TablesPanel } from "./TablesPanel";
 
 const TABS = [["guests", "Invités"], ["events", "Événements"], ["tables", "Tables"], ["drinks", "Boissons"]] as const;
 
-export function AdminApp({ guests, tables, settings }: { guests: Guest[]; tables: TableRow[]; settings: EventSetting[] }) {
+export function AdminApp({ guests, tables, settings, defaults }: { guests: Guest[]; tables: TableRow[]; settings: EventSetting[]; defaults: Record<string, EventDefaults> }) {
     const [tab, setTab] = useState<(typeof TABS)[number][0]>("guests");
     const active = guests.filter((g) => g.status !== "declined");
     const sum = (list: Guest[]) => list.reduce((a, g) => a + g.seats, 0);
@@ -58,7 +58,7 @@ export function AdminApp({ guests, tables, settings }: { guests: Guest[]; tables
             </div>
 
             {tab === "guests" && <GuestsPanel guests={guests} tables={tables} settings={settings} />}
-            {tab === "events" && <EventsPanel guests={guests} settings={settings} />}
+            {tab === "events" && <EventsPanel guests={guests} settings={settings} defaults={defaults} />}
             {tab === "tables" && <TablesPanel guests={guests} tables={tables} />}
             {tab === "drinks" && <DrinksPanel guests={active} />}
         </div>

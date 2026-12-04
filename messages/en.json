@@ -17,7 +17,19 @@
     "hero": {
         "kicker": "We are getting married",
         "dates": "{first} & {second}",
-        "cta": "Save the dates"
+        "cta": "Save the dates",
+        "privateHint": "Open your personal invitation to see the details of the celebration.",
+        "greeting": {
+            "none": "Welcome, {name}",
+            "wife": "Welcome, {name} and your wife",
+            "husband": "Welcome, {name} and your husband"
+        },
+        "rsvp": {
+            "pending": "Please let us know if you can come",
+            "confirmed": "Attendance confirmed — thank you!",
+            "declined": "You told us you can't make it"
+        },
+        "myInvitation": "My invitation"
     },
     "countdown": {
         "days": "Days",
@@ -65,6 +77,7 @@
         "kicker": "Save the dates",
         "title": "The celebrations",
         "at": "at {time}",
+        "private": "The ceremonies you are invited to are shown on your personal invitation. Open the link you received to see them.",
         "customary": {
             "title": "Customary Wedding",
             "text": "Families gather for the traditional dowry ceremony."

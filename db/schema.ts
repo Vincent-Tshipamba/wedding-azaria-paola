@@ -13,36 +13,28 @@ export const guests = pgTable("guests", {
   phone: text("phone"),
   email: text("email"),
   seats: integer("seats").notNull().default(1), // guest + companions
-  locale: text("locale", { enum: ["fr", "en"] })
-    .notNull()
-    .default("fr"),
-  status: text("status", { enum: ["pending", "confirmed", "declined"] })
-    .notNull()
-    .default("pending"),
-  invitedBy: text("invited_by", { enum: ["paola", "Azaria"] }), // which of the two spouses invited this guest (null = not specified yet)
-  companion: text("companion", { enum: ["none", "wife", "husband"] })
-    .notNull()
-    .default("none"), // couple invitation: who comes with the guest
+  locale: text("locale", { enum: ["fr", "en"] }).notNull().default("fr"),
+  status: text("status", { enum: ["pending", "confirmed", "declined"] }).notNull().default("pending"),
+  companion: text("companion", { enum: ["none", "wife", "husband"] }).notNull().default("none"), // couple invitation: who comes with the guest
+  invitedBy: text("invited_by", { enum: ["paola", "azarias"] }), // which of the two spouses invited this guest (null = not specified yet)
   drink: text("drink"),
-  events: jsonb("events")
-    .$type<string[]>()
-    .notNull()
-    .$defaultFn(() => []),
-  tableId: integer("table_id").references(() => tables.id, {
-    onDelete: "set null",
-  }),
+  events: jsonb("events").$type<string[]>().notNull().$defaultFn(() => []),
+  tableId: integer("table_id").references(() => tables.id, { onDelete: "set null" }),
   notes: text("notes"),
   invitedAt: timestamp("invited_at", { withTimezone: true }), // when the invitation was sent
   checkedInAt: timestamp("checked_in_at", { withTimezone: true }), // last entry time (door scanner)
   arrived: integer("arrived").notNull().default(0), // how many of the reserved seats have entered
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // Per-ceremony settings edited in the admin "Événements" tab.
 export const eventSettings = pgTable("event_settings", {
   id: text("id").primaryKey(), // "customary" | "civil" | "talk" | "party"
+  startsAt: timestamp("starts_at", { withTimezone: true }), // date + time (null = default from lib/wedding.ts)
+  venueFr: text("venue_fr"),
+  venueEn: text("venue_en"),
+  addressFr: text("address_fr"),
+  addressEn: text("address_en"),
   capacity: integer("capacity"), // max seats for this event (null = no limit)
   dressCodeFr: text("dress_code_fr"),
   dressCodeEn: text("dress_code_en"),
@@ -51,9 +43,7 @@ export const eventSettings = pgTable("event_settings", {
 // One row per door entry/undo. The id comes from the scanner, so a replayed offline sync can't count twice.
 export const checkins = pgTable("checkins", {
   id: text("id").primaryKey(),
-  guestId: integer("guest_id")
-    .notNull()
-    .references(() => guests.id, { onDelete: "cascade" }),
+  guestId: integer("guest_id").notNull().references(() => guests.id, { onDelete: "cascade" }),
   delta: integer("delta").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { LangSwitch } from "@/components/LangSwitch";
 import { Link } from "@/src/i18n/navigation";
 import { wedding } from "@/lib/wedding";
@@ -259,6 +259,7 @@ function PhotoPage({ vertical }: { vertical: boolean }) {
 }
 
 function InvitationPage({ data, rsvp, dates, vertical, onRsvp }: { data: InvitationData; rsvp: Rsvp; dates: string; vertical: boolean; onRsvp: () => void }) {
+  const locale = useLocale();
   const t = useTranslations("invitation");
   const te = useTranslations("events");
   const f = useFormatter();
@@ -299,9 +300,10 @@ function InvitationPage({ data, rsvp, dates, vertical, onRsvp }: { data: Invitat
         <button onClick={onRsvp} className="w-full max-w-xs rounded-full bg-gold px-6 py-3 text-xs font-semibold uppercase tracking-[0.25em] text-night transition hover:bg-gold-soft active:scale-95">
           {rsvp.status === "pending" ? t("confirm") : t("change")}
         </button>
-        <Link href="/" className="w-full max-w-xs rounded-full border border-gold/40 px-6 py-3 text-xs uppercase tracking-[0.25em] text-gold transition hover:bg-gold/10">
+        {/* plain <a>: an API route must not get the locale prefix that next-intl's Link adds */}
+        <a href={`/api/visit/${data.token}?locale=${locale}`} className="w-full max-w-xs rounded-full border border-gold/40 px-6 py-3 text-xs uppercase tracking-[0.25em] text-gold transition hover:bg-gold/10">
           {t("visit")}
-        </Link>
+        </a>
       </div>
       <Hinge vertical={vertical} side="second" />
     </div>

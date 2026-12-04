@@ -4,6 +4,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
+import { fromLocalInput } from "@/lib/event-time";
 import { eventSettings, guests, tables } from "@/db/schema";
 import {
   createSession,
@@ -103,7 +104,7 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
   if (!invitedBy)
     return {
       ok: false,
-      error: `Indiquez qui a invité cette personne : ${INVITER_LABELS.paola} ou ${INVITER_LABELS.Azaria}.`,
+      error: `Indiquez qui a invité cette personne : ${INVITER_LABELS.paola} ou ${INVITER_LABELS.azarias}.`,
     };
   const status = STATUSES.includes(input.status) ? input.status : "pending";
   const events = input.events.filter((e) =>
@@ -139,28 +140,17 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
     }
   }
 
-  const values = {
-    name,
-    seats,
-    status,
-    companion,
-    invitedBy,
-    events,
+   const values = {
+    name, seats, status, companion, invitedBy, events,
     phone: input.phone.trim() || null,
     email: input.email.trim() || null,
     locale: input.locale === "en" ? ("en" as const) : ("fr" as const),
-    drink: (DRINKS as readonly string[]).includes(input.drink)
-      ? input.drink
-      : null,
+    drink: (DRINKS as readonly string[]).includes(input.drink) ? input.drink : null,
     tableId: input.tableId || null,
     notes: input.notes.trim() || null,
   };
-  if (input.id)
-    await db.update(guests).set(values).where(eq(guests.id, input.id));
-  else
-    await db
-      .insert(guests)
-      .values({ ...values, token: randomBytes(9).toString("base64url") });
+  if (input.id) await db.update(guests).set(values).where(eq(guests.id, input.id));
+  else await db.insert(guests).values({ ...values, token: randomBytes(9).toString("base64url") });
   refresh();
   return { ok: true };
 }
@@ -227,37 +217,35 @@ export async function deleteTable(id: number): Promise<Result> {
   return { ok: true };
 }
 
-// ---------- events (capacity + dress code) ----------
-export async function saveEventSettings(input: {
-  id: string;
-  capacity: number | null;
-  dressCodeFr: string;
-  dressCodeEn: string;
-}): Promise<Result> {
+export type EventInput = {
+  id: string; capacity: number | null; startsAt: string; // startsAt: "YYYY-MM-DDTHH:mm" in Kinshasa time, "" = default
+  venueFr: string; venueEn: string; addressFr: string; addressEn: string; dressCodeFr: string; dressCodeEn: string;
+};
+
+
+export async function saveEventSettings(input: EventInput): Promise<Result> {
   await requireAdmin();
-  if (!wedding.events.some((e) => e.id === input.id))
-    return { ok: false, error: "Cérémonie inconnue" };
-  const capacity =
-    input.capacity && Number.isFinite(input.capacity) && input.capacity > 0
-      ? Math.min(Math.trunc(input.capacity), 5000)
-      : null;
+  if (!wedding.events.some((e) => e.id === input.id)) return { ok: false, error: "Cérémonie inconnue" };
+
+  const rawDate = input.startsAt.trim();
+  const startsAt = rawDate ? fromLocalInput(rawDate) : null;
+  if (rawDate && !startsAt) return { ok: false, error: "Date ou heure invalide" };
+
+  const capacity = input.capacity && Number.isFinite(input.capacity) && input.capacity > 0 ? Math.min(Math.trunc(input.capacity), 5000) : null;
   if (capacity !== null) {
     const used = await eventSeatsUsed(input.id);
-    if (capacity < used)
-      return {
-        ok: false,
-        error: `${used} places sont déjà réservées pour cette cérémonie : le total ne peut pas être inférieur.`,
-      };
+    if (capacity < used) return { ok: false, error: `${used} places sont déjà réservées pour cette cérémonie : le total ne peut pas être inférieur.` };
   }
+
+  const clean = (s: string, max = 200) => s.trim().slice(0, max) || null;
   const values = {
-    capacity,
-    dressCodeFr: input.dressCodeFr.trim().slice(0, 200) || null,
-    dressCodeEn: input.dressCodeEn.trim().slice(0, 200) || null,
+    capacity, startsAt,
+    venueFr: clean(input.venueFr), venueEn: clean(input.venueEn),
+    addressFr: clean(input.addressFr, 300), addressEn: clean(input.addressEn, 300),
+    dressCodeFr: clean(input.dressCodeFr), dressCodeEn: clean(input.dressCodeEn),
   };
-  await db
-    .insert(eventSettings)
-    .values({ id: input.id, ...values })
-    .onConflictDoUpdate({ target: eventSettings.id, set: values });
+  await db.insert(eventSettings).values({ id: input.id, ...values }).onConflictDoUpdate({ target: eventSettings.id, set: values });
   refresh();
+  revalidatePath("/", "layout"); // public site and invitations show the new details right away
   return { ok: true };
 }

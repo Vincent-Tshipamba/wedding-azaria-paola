@@ -17,7 +17,19 @@
     "hero": {
         "kicker": "Nous nous marions",
         "dates": "{first} & {second}",
-        "cta": "Réservez les dates"
+        "cta": "Réservez les dates",
+        "privateHint": "Ouvrez votre invitation personnelle pour découvrir les détails de la fête.",
+        "greeting": {
+            "none": "Bienvenue, {name}",
+            "wife": "Bienvenue, {name} et votre épouse",
+            "husband": "Bienvenue, {name} et votre époux"
+        },
+        "rsvp": {
+            "pending": "Merci de nous confirmer votre présence",
+            "confirmed": "Présence confirmée — merci !",
+            "declined": "Vous nous avez indiqué ne pas pouvoir venir"
+        },
+        "myInvitation": "Mon invitation"
     },
     "countdown": {
         "days": "Jours",
@@ -65,6 +77,7 @@
         "kicker": "Réservez les dates",
         "title": "Les célébrations",
         "at": "à {time}",
+        "private": "Les cérémonies auxquelles vous êtes invité(e) figurent sur votre invitation personnelle. Ouvrez le lien que vous avez reçu pour les découvrir.",
         "customary": {
             "title": "Mariage coutumier",
             "text": "La famille se réunit pour la dot, dans la tradition."

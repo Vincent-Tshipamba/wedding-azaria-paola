@@ -4,6 +4,8 @@ import { wedding } from "@/lib/wedding";
 import FadeContent from "./FadeContent";
 import SpotlightCard from "./SpotlightCard";
 import DomeGallery from "./DomeGallery";
+import type { EventInfo } from "@/lib/events";
+import { dotDate } from "@/lib/event-time";
 
 const Title = ({ kicker, children }: { kicker: string; children: React.ReactNode }) => (
     <FadeContent blur duration={900}>
@@ -14,8 +16,8 @@ const Title = ({ kicker, children }: { kicker: string; children: React.ReactNode
     </FadeContent>
 );
 
-export function Marquee() {
-    const item = `${wedding.couple.groom.firstName} & ${wedding.couple.bride.firstName}  ✦  24 · 01 · 2027  ✦  ${wedding.hashtag}  ✦  `;
+export function Marquee({ date }: { date?: string }) {
+    const item = `${wedding.couple.bride.firstName} & ${wedding.couple.groom.firstName}  ✦  ${date ? `${dotDate(date)}  ✦  ` : ""}${wedding.hashtag}  ✦  `;
     return (
         <div className="overflow-hidden border-y border-gold/20 bg-crimson/20 py-4" aria-hidden>
             <div className="flex w-max animate-marquee whitespace-pre font-serif text-2xl text-gold-soft">
@@ -129,25 +131,26 @@ export function Story() {
     );
 }
 
-export function Events() {
+export function Events({ events }: { events: EventInfo[] }) {
     const t = useTranslations("events");
     const f = useFormatter();
     return (
         <section id="events" className="mx-auto max-w-6xl px-6 py-32">
             <Title kicker={t("kicker")}>{t("title")}</Title>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {wedding.events.map((e, i) => {
+            {events.length === 0 && <p className="mx-auto max-w-md text-center font-serif text-xl italic text-cream/70">{t("private")}</p>}
+            <div className="flex flex-wrap justify-center gap-6">
+                {events.map((e, i) => {
                     const d = new Date(e.date);
                     return (
-                        <FadeContent key={e.id} blur delay={i * 150} duration={900}>
-                            <SpotlightCard className="h-full border-gold/20! bg-surface! text-center" spotlightColor="rgba(230,57,70,0.25)">
+                        <FadeContent key={e.id} blur delay={i * 150} duration={900} className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]">
+                            <SpotlightCard className="h-full !border-gold/20 !bg-surface text-center" spotlightColor="rgba(230,57,70,0.25)">
                                 <p className="text-xs uppercase tracking-[0.35em] text-ember">{f.dateTime(d, { weekday: "long" })}</p>
                                 <p className="mt-2 font-serif text-8xl leading-none text-gold-soft">{f.dateTime(d, { day: "numeric" })}</p>
                                 <p className="font-serif text-2xl uppercase tracking-widest text-cream">{f.dateTime(d, { month: "long", year: "numeric" })}</p>
                                 <h3 className="mt-6 font-serif text-3xl text-gold">{t(`${e.id}.title`)}</h3>
                                 <p className="mt-1 text-sm text-cream/60">{t("at", { time: f.dateTime(d, { hour: "2-digit", minute: "2-digit" }) })}</p>
-                                <p className="mt-4 text-cream/80">{t.has(`${e.id}.venue`) ? t(`${e.id}.venue`) : e.venue}</p>
-                                <p className="text-sm text-cream/50">{t.has(`${e.id}.address`) ? t(`${e.id}.address`) : e.address}</p>
+                                <p className="mt-4 text-cream/80">{e.venue || (t.has(`${e.id}.venue`) ? t(`${e.id}.venue`) : "")}</p>
+                                <p className="text-sm text-cream/50">{e.address || (t.has(`${e.id}.address`) ? t(`${e.id}.address`) : "")}</p>
                                 <p className="mt-4 text-sm text-cream/70">{t(`${e.id}.text`)}</p>
                             </SpotlightCard>
                         </FadeContent>
@@ -156,7 +159,7 @@ export function Events() {
             </div>
         </section>
     );
-  }
+}
 
 export function Gallery() {
     const t = useTranslations("gallery");
