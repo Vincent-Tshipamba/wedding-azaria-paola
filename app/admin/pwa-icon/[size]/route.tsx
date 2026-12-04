@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 // (Replace with your own PNGs in /public whenever you like and point the manifests to them.)
 export async function GET(req: Request, { params }: { params: Promise<{ size: string }> }) {
     const { size: raw } = await params;
-    const size = Math.min(Math.max(parseInt(raw, 10) || 192, 48), 1024);
+    const size = Math.min(Math.max(parseInt(raw, 10) || 192, 16), 1024); // 16 / 32: favicon
     const url = new URL(req.url);
     const kind = url.searchParams.get("kind");
     const inner = Math.round(size * (url.searchParams.has("maskable") ? 0.6 : 0.84)); // maskable icons must keep the art inside the central safe zone
