@@ -6,6 +6,7 @@ import { wedding } from "@/lib/wedding";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 import { AdminApp } from "@/components/admin/AdminApp";
+import { getSiteContent, siteDefaults } from "@/lib/site";
 
 type Msgs = { events: Record<string, unknown> };
 const fromMessages = (m: Msgs, id: string, key: "venue" | "address") => {
@@ -15,10 +16,11 @@ const fromMessages = (m: Msgs, id: string, key: "venue" | "address") => {
 
 export default async function AdminPage() {
   await requireAdmin();
-  const [guestRows, tableRows, settings] = await Promise.all([
+  const [guestRows, tableRows, settings, site] = await Promise.all([
     db.select().from(guests).orderBy(desc(guests.createdAt)),
     db.select().from(tables).orderBy(asc(tables.name)),
     db.select().from(eventSettings),
+    getSiteContent(),
   ]);
   // Values shown before the bride edits anything: lib/wedding.ts, or the translated texts (Kingdom Hall).
   const defaults = Object.fromEntries(
@@ -28,5 +30,5 @@ export default async function AdminPage() {
       addressFr: e.address || fromMessages(fr, e.id, "address"), addressEn: e.address || fromMessages(en, e.id, "address"),
     }]),
   );
-  return <AdminApp guests={guestRows} tables={tableRows} settings={settings} defaults={defaults} />;
+  return <AdminApp guests={guestRows} tables={tableRows} settings={settings} defaults={defaults} site={site} siteDefaults={siteDefaults()} />;
 }

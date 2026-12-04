@@ -1,0 +1,55 @@
+import { cache } from "react";
+import { db } from "@/db";
+import { siteContent } from "@/db/schema";
+import { DRINKS, DRINK_LABELS } from "@/lib/config";
+import { SITE_KEYS, type Localized, type SiteContent } from "@/lib/site-shared";
+import { wedding } from "@/lib/wedding";
+import en from "@/messages/en.json";
+import fr from "@/messages/fr.json";
+
+type StoryMsgs = Record<string, { title: string; text: string }>;
+const both = (f: string, e: string): Localized => ({ fr: f, en: e });
+
+/** What the site shows before the admin edits anything: lib/wedding.ts and messages/*.json. */
+export function siteDefaults(): SiteContent {
+    const sf = fr.story.items as StoryMsgs;
+    const se = en.story.items as StoryMsgs;
+    return {
+        hashtag: wedding.hashtag,
+        photos: {
+            bride: wedding.couple.bride.photo,
+            groom: wedding.couple.groom.photo,
+            together: wedding.couplePhoto,
+            invitation: wedding.couplePhoto,
+        },
+        gallery: wedding.gallery,
+        story: wedding.storyIds.map((id) => ({
+            id,
+            title: both(sf[id]?.title ?? "", se[id]?.title ?? ""),
+            text: both(sf[id]?.text?.trim() ?? "", se[id]?.text?.trim() ?? ""),
+        })),
+        texts: {
+            brideBio: both(fr.couple.bio.paola, en.couple.bio.paola),
+            groomBio: both(fr.couple.bio.Azaria, en.couple.bio.Azaria),
+            quote: both(fr.together.quote, en.together.quote),
+            invitationCaption: both(fr.invitation.photoCaption, en.invitation.photoCaption),
+        },
+        drinks: DRINKS.map((d) => ({ key: d, fr: DRINK_LABELS[d]?.fr ?? d, en: DRINK_LABELS[d]?.en ?? d })),
+    };
+}
+
+/** The live site content (defaults + what the admin saved). Cached per request. */
+export const getSiteContent = cache(async (): Promise<SiteContent> => {
+    const content = siteDefaults();
+    try {
+        const rows = await db.select().from(siteContent);
+        for (const r of rows) {
+            if ((SITE_KEYS as readonly string[]).includes(r.key) && r.value != null) {
+                (content as Record<string, unknown>)[r.key] = r.value; // validated when saved (lib/content-actions.ts)
+            }
+        }
+    } catch {
+        /* database unreachable: the defaults keep the public site up */
+    }
+    return content;
+});

@@ -1,4 +1,6 @@
-import { integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { customType, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const tables = pgTable("tables", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -46,6 +48,22 @@ export const checkins = pgTable("checkins", {
   guestId: integer("guest_id").notNull().references(() => guests.id, { onDelete: "cascade" }),
   delta: integer("delta").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Editable public-site content (Admin → Site). One row per section; a missing row = the default
+// from lib/wedding.ts and messages/*.json. Shapes: see SiteContent in lib/site-shared.ts.
+export const siteContent = pgTable("site_content", {
+  key: text("key").primaryKey(), // "hashtag" | "photos" | "gallery" | "story" | "texts" | "drinks"
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Images uploaded from the admin, served by /api/media/<id> (ids are random and never reused, so they cache forever).
+export const media = pgTable("media", {
+  id: text("id").primaryKey(),
+  mime: text("mime").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export type Guest = typeof guests.$inferSelect;

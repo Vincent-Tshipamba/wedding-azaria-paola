@@ -4,14 +4,15 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { EventSetting, Guest, TableRow } from "@/db/schema";
 import { saveGuest, type GuestInput } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
-import { DRINKS, EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS, drinkLabel } from "@/lib/config";
+import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS } from "@/lib/config";
+import { drinkName, type DrinkOption } from "@/lib/site-shared";
 import { wedding } from "@/lib/wedding";
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <label className="block space-y-1.5 text-xs uppercase tracking-[0.15em] text-gold">{label}{children}</label>
 );
 
-export function GuestDialog({ guest, open, onClose, tables, guests, settings }: { guest: Guest | null; open: boolean; onClose: () => void; tables: TableRow[]; guests: Guest[]; settings: EventSetting[] }) {
+export function GuestDialog({ guest, open, onClose, tables, guests, settings, drinks }: { guest: Guest | null; open: boolean; onClose: () => void; tables: TableRow[]; guests: Guest[]; settings: EventSetting[]; drinks: DrinkOption[] }) {
     const [f, setF] = useState<GuestInput>({
         id: guest?.id, name: guest?.name ?? "", phone: guest?.phone ?? "", email: guest?.email ?? "", seats: guest?.seats ?? 1,
         companion: guest?.companion ?? "none",
@@ -68,7 +69,7 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings }: 
                         <Field label="E-mail"><input type="email" value={f.email} onChange={(e) => set("email", e.target.value)} className={field} /></Field>
                         <Field label="Langue de l'invitation"><select value={f.locale} onChange={(e) => set("locale", e.target.value as "fr" | "en")} className={field}><option value="fr">Français</option><option value="en">English</option></select></Field>
                         <Field label="Statut"><select value={f.status} onChange={(e) => set("status", e.target.value as GuestInput["status"])} className={field}>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></Field>
-                        <Field label="Boisson"><select value={f.drink} onChange={(e) => set("drink", e.target.value)} className={field}><option value="">—</option>{DRINKS.map((d) => <option key={d} value={d}>{drinkLabel(d, "fr")}</option>)}</select></Field>
+                        <Field label="Boisson"><select value={f.drink} onChange={(e) => set("drink", e.target.value)} className={field}><option value="">—</option>{drinks.map((d) => <option key={d.key} value={d.key}>{d.fr}</option>)}{f.drink && !drinks.some((d) => d.key === f.drink) && <option value={f.drink}>{drinkName(drinks, f.drink)}</option>}</select></Field>
                         <Field label="Table">
                             <select value={f.tableId ?? ""} onChange={(e) => set("tableId", e.target.value ? Number(e.target.value) : null)} className={field}>
                                 <option value="">Non assignée</option>

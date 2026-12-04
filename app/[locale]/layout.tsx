@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Cormorant_Garamond, Great_Vibes, Inter } from "next/font/google";
 import { routing } from "@/src/i18n/routing";
+import { getSiteContent } from "@/lib/site";
 import "../globals.css";
 import SplashCursor from "@/components/SplashCursor";
 import { StarField } from "@/components/StarField";
@@ -17,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = await getTranslations({ locale, namespace: "meta" });
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const url = `${baseUrl}/${locale}`;
+  const image = (await getSiteContent()).photos.together || "/couple/together.jpeg";
 
   return {
     metadataBase: new URL(baseUrl),
@@ -32,9 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       siteName: "Azaria & Paola",
       images: [
         {
-          url: "/couple/together.jpeg",
-          width: 1120,
-          height: 746,
+          url: image,
           alt: locale === "fr" ? "Azaria et Paola ensemble" : "Azaria and Paola together",
         },
       ],
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       card: "summary_large_image",
       title: t("title"),
       description: t("description"),
-      images: ["/couple/together.jpeg"],
+      images: [image],
     },
   };
 }

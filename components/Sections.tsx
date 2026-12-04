@@ -16,8 +16,8 @@ const Title = ({ kicker, children }: { kicker: string; children: React.ReactNode
     </FadeContent>
 );
 
-export function Marquee({ date }: { date?: string }) {
-    const item = `${wedding.couple.bride.firstName} & ${wedding.couple.groom.firstName}  ✦  ${date ? `${dotDate(date)}  ✦  ` : ""}${wedding.hashtag}  ✦  `;
+export function Marquee({ date, hashtag }: { date?: string; hashtag: string }) {
+    const item = `${wedding.couple.bride.firstName} & ${wedding.couple.groom.firstName}  ✦  ${date ? `${dotDate(date)}  ✦  ` : ""}${hashtag}  ✦  `;
     return (
         <div className="overflow-hidden border-y border-gold/20 bg-crimson/20 py-4" aria-hidden>
             <div className="flex w-max animate-marquee whitespace-pre font-serif text-2xl text-gold-soft">
@@ -39,11 +39,12 @@ function Portrait({ src, initial }: { src: string; initial: string }) {
     );
 }
 
-export function Couple() {
+// photos / bios: from the editable site content (Admin → Site), bios already in the visitor's language.
+export function Couple({ photos, bios }: { photos: { bride: string; groom: string }; bios: { bride: string; groom: string } }) {
     const t = useTranslations("couple");
     const people = [
-        { ...wedding.couple.groom, role: t("groom"), bio: t("bio.Azaria") },
-        { ...wedding.couple.bride, role: t("bride"), bio: t("bio.paola") },
+        { ...wedding.couple.groom, photo: photos.groom, role: t("groom"), bio: bios.groom },
+        { ...wedding.couple.bride, photo: photos.bride, role: t("bride"), bio: bios.bride },
     ];
     return (
         <section id="couple" className="mx-auto max-w-6xl px-6 py-32">
@@ -69,7 +70,7 @@ export function Couple() {
     );
 }
 
-export function Together() {
+export function Together({ photo, quote }: { photo: string; quote: string }) {
     const t = useTranslations("together");
     const { bride, groom } = wedding.couple;
     return (
@@ -80,8 +81,8 @@ export function Together() {
                     <div aria-hidden className="absolute -inset-10 -z-10 rounded-full bg-crimson/30 blur-3xl" />
                     <div aria-hidden className="absolute inset-0 translate-x-4 translate-y-4 rounded-[2rem] border border-gold/40 sm:translate-x-6 sm:translate-y-6" />
                     <div className="relative aspect-4/5 overflow-hidden rounded-[2rem] border border-gold/50 bg-night sm:aspect-16/10">
-                        {wedding.couplePhoto ? (
-                            <Image src={wedding.couplePhoto} alt={`${groom.firstName} & ${bride.firstName}`} fill sizes="(min-width: 1024px) 896px, 100vw" className="animate-kenburns object-cover" />
+                        {photo ? (
+                            <Image src={photo} alt={`${groom.firstName} & ${bride.firstName}`} fill sizes="(min-width: 1024px) 896px, 100vw" className="animate-kenburns object-cover" />
                         ) : (
                             <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,rgba(179,18,31,.7),var(--color-night)_75%)]">
                                 <svg aria-hidden viewBox="0 0 200 120" className="-translate-y-10 w-48 text-gold-soft sm:w-72" fill="none" stroke="currentColor" strokeWidth="3">
@@ -92,7 +93,7 @@ export function Together() {
                         <div className="absolute inset-0 bg-linear-to-t from-night/90 via-night/10 to-transparent" />
                         <div className="absolute inset-x-0 bottom-0 p-6 text-center sm:p-10">
                             <p className="font-script text-4xl text-gold-soft sm:text-6xl">{groom.firstName} &amp; {bride.firstName}</p>
-                            <p className="mx-auto mt-2 max-w-xl font-serif text-lg italic text-cream/90 sm:text-2xl">“{t("quote")}”</p>
+                            <p className="mx-auto mt-2 max-w-xl font-serif text-lg italic text-cream/90 sm:text-2xl">“{quote}”</p>
                         </div>
                     </div>
                 </div>
@@ -102,7 +103,7 @@ export function Together() {
 }
 
 
-export function Story() {
+export function Story({ steps }: { steps: { id: string; title: string; text: string }[] }) {
     const t = useTranslations("story");
     return (
         <section id="story" className="relative overflow-hidden bg-surface px-6 py-32">
@@ -110,7 +111,7 @@ export function Story() {
             <Title kicker={t("kicker")}>{t("title")}</Title>
             <ol className="relative mx-auto max-w-5xl">
                 <div aria-hidden className="absolute bottom-0 left-4 top-0 w-px bg-linear-to-b from-transparent via-gold/60 to-transparent md:left-1/2" />
-                {wedding.storyIds.map((id, i) => {
+                {steps.map(({ id, title, text }, i) => {
                     const left = i % 2 === 0;
                     return (
                         <li key={id} className={`relative mb-16 pl-12 last:mb-0 md:w-1/2 md:pl-0 ${left ? "md:pr-14" : "md:ml-auto md:pl-14"}`}>
@@ -118,9 +119,8 @@ export function Story() {
                             <FadeContent blur delay={i * 120} duration={900}>
                                 <div className="rounded-2xl border border-gold/20 bg-night/70 p-8 backdrop-blur">
                                     <span className="font-serif text-6xl leading-none text-crimson/70">{String(i + 1).padStart(2, "0")}</span>
-                                    {/* <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">{t(`items.${id}.year`)}</p> */}
-                                    <h3 className="mt-1 font-serif text-3xl text-gold">{t(`items.${id}.title`)}</h3>
-                                    <p className="mt-3 text-cream/70">{t(`items.${id}.text`)}</p>
+                                    <h3 className="mt-1 font-serif text-3xl text-gold">{title}</h3>
+                                    {text && <p className="mt-3 whitespace-pre-line text-cream/70">{text}</p>}
                                 </div>
                             </FadeContent>
                         </li>
@@ -161,8 +161,9 @@ export function Events({ events }: { events: EventInfo[] }) {
     );
 }
 
-export function Gallery() {
+export function Gallery({ images }: { images: { src: string; alt: string }[] }) {
     const t = useTranslations("gallery");
+    if (!images.length) return null;
     return (
         <section id="gallery" className="bg-night">
             <div className="py-4 px-6 text-center">
@@ -171,18 +172,18 @@ export function Gallery() {
                 <p className="mt-3 text-sm text-cream/50">{t("hint")}</p>
             </div>
             <div className="dome-scroll-safe h-[75svh] md:h-svh">
-                <DomeGallery fit={0.8} minRadius={600} maxVerticalRotationDeg={0} segments={34} dragDampening={2} grayscale={false} overlayBlurColor="#0a0809" />
+                <DomeGallery images={images} fit={0.8} minRadius={600} maxVerticalRotationDeg={0} segments={34} dragDampening={2} grayscale={false} overlayBlurColor="#0a0809" />
             </div>
         </section>
     );
 }
 
-export function Footer() {
+export function Footer({ hashtag }: { hashtag: string }) {
     const t = useTranslations("footer");
     return (
         <footer className="border-t border-gold/20 py-16 text-center">
             <p className="font-serif text-4xl text-gold-soft">Azaria &amp; Paola</p>
-            <p className="mt-3 tracking-widest text-gold">{wedding.hashtag}</p>
+            <p className="mt-3 tracking-widest text-gold">{hashtag}</p>
             <p className="mt-2 text-sm text-cream/50">{t("thanks")}</p>
         </footer>
     );

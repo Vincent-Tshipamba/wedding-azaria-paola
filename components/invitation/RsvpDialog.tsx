@@ -4,14 +4,14 @@ import confetti from "canvas-confetti";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { btnGold, field } from "@/lib/admin-ui";
-import { DRINKS, drinkLabel } from "@/lib/config";
+import { pick, type DrinkOption } from "@/lib/site-shared";
 import { submitRsvp } from "@/lib/rsvp-action";
 import { cn } from "@/lib/utils";
 
 export type Rsvp = { status: "pending" | "confirmed" | "declined"; drink: string | null };
 
-export function RsvpDialog({ open, onOpenChange, token, current, onSaved }: {
-    open: boolean; onOpenChange: (o: boolean) => void; token: string; current: Rsvp; onSaved: (r: Rsvp) => void;
+export function RsvpDialog({ open, onOpenChange, token, current, onSaved, drinks }: {
+    open: boolean; onOpenChange: (o: boolean) => void; token: string; current: Rsvp; onSaved: (r: Rsvp) => void; drinks: DrinkOption[];
 }) {
     const t = useTranslations("invitation");
     const locale = useLocale();
@@ -73,7 +73,7 @@ export function RsvpDialog({ open, onOpenChange, token, current, onSaved }: {
                                 {t("rsvp.drink")}
                                 <select value={drink} onChange={(e) => setDrink(e.target.value)} className={field}>
                                     <option value="">{t("rsvp.drinkNone")}</option>
-                                    {DRINKS.map((d) => <option key={d} value={d}>{drinkLabel(d, locale)}</option>)}
+                                    {drinks.map((d) => <option key={d.key} value={d.key}>{pick(d, locale)}</option>)}
                                 </select>
                             </label>
                         )}

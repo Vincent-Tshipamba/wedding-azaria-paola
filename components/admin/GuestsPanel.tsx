@@ -4,7 +4,8 @@ import { Download, Pencil, Plus, QrCode, Search, Trash2 } from "lucide-react";
 import type { EventSetting, Guest, TableRow } from "@/db/schema";
 import { deleteGuest } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
-import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS, drinkLabel } from "@/lib/config";
+import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS } from "@/lib/config";
+import { drinkName, type DrinkOption } from "@/lib/site-shared";
 import { GuestDialog } from "./GuestDialog";
 import { QrDialog, inviteUrl } from "./QrDialog";
 import { wedding } from "@/lib/wedding";
@@ -12,7 +13,7 @@ import { wedding } from "@/lib/wedding";
 const BADGE = { pending: "bg-gold/15 text-gold-soft", confirmed: "bg-emerald-500/15 text-emerald-300", declined: "bg-ember/15 text-ember" };
 const HEADERS = ["Invité", "Places", "Statut", "Boisson", "Table", "Cérémonies", ""];
 
-export function GuestsPanel({ guests, tables, settings }: { guests: Guest[]; tables: TableRow[]; settings: EventSetting[] }) {
+export function GuestsPanel({ guests, tables, settings, drinks }: { guests: Guest[]; tables: TableRow[]; settings: EventSetting[]; drinks: DrinkOption[] }) {
     const [q, setQ] = useState("");
     const [status, setStatus] = useState("all");
     const [eventFilter, setEventFilter] = useState("all");
@@ -32,7 +33,7 @@ export function GuestsPanel({ guests, tables, settings }: { guests: Guest[]; tab
     function exportCsv() {
         const rows = [
             ["Invité", "Téléphone", "E-mail", "Places", "Statut", "Boisson", "Table", "Cérémonies", "Invité par", "Type", "Langue", "Lien d'invitation"],
-            ...guests.map((g) => [g.name, g.phone ?? "", g.email ?? "", g.seats, STATUS_LABELS[g.status], g.drink ? drinkLabel(g.drink, "fr") : "", tableName(g.tableId), eventNames(g, " + "), g.invitedBy ? INVITER_LABELS[g.invitedBy] : "", g.companion === "none" ? "Seul(e)" : "Couple", g.locale, inviteUrl(g)]),
+            ...guests.map((g) => [g.name, g.phone ?? "", g.email ?? "", g.seats, STATUS_LABELS[g.status], drinkName(drinks, g.drink), tableName(g.tableId), eventNames(g, " + "), g.invitedBy ? INVITER_LABELS[g.invitedBy] : "", g.companion === "none" ? "Seul(e)" : "Couple", g.locale, inviteUrl(g)]),
         ];
         const csv = rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(",")).join("\n");
         const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })), download: "invites.csv" });
@@ -91,7 +92,7 @@ export function GuestsPanel({ guests, tables, settings }: { guests: Guest[]; tab
                                 </td>
                                 <td className="px-4 py-3">{g.seats}</td>
                                 <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs ${BADGE[g.status]}`}>{STATUS_LABELS[g.status]}</span></td>
-                                <td className="px-4 py-3">{g.drink ? drinkLabel(g.drink, "fr") : "—"}</td>
+                                <td className="px-4 py-3">{drinkName(drinks, g.drink) || "—"}</td>
                                 <td className="px-4 py-3">{tableName(g.tableId)}</td>
                                 <td className="px-4 py-3 text-xs text-cream/70">{eventNames(g, ", ") || "—"}</td>
                                 <td className="px-4 py-3">
@@ -108,7 +109,7 @@ export function GuestsPanel({ guests, tables, settings }: { guests: Guest[]; tab
                 </table>
             </div>
 
-            <GuestDialog key={editing === "new" ? "new" : editing?.id ?? "none"} guest={editing === "new" ? null : editing} open={editing !== null} onClose={() => setEditing(null)} tables={tables} guests={guests} settings={settings} />
+            <GuestDialog key={editing === "new" ? "new" : editing?.id ?? "none"} guest={editing === "new" ? null : editing} open={editing !== null} onClose={() => setEditing(null)} tables={tables} guests={guests} settings={settings} drinks={drinks} />
             <QrDialog guest={qrGuest} onClose={() => setQrGuest(null)} />
         </div>
     );

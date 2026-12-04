@@ -12,7 +12,8 @@ import {
   requireAdmin,
   roleForPassword,
 } from "@/lib/auth";
-import { COMPANIONS, DRINKS, EVENT_LABELS, INVITER_LABELS, INVITERS, STATUSES } from "@/lib/config";
+import { COMPANIONS, EVENT_LABELS, INVITER_LABELS, INVITERS, STATUSES } from "@/lib/config";
+import { getSiteContent } from "@/lib/site";
 import { wedding } from "@/lib/wedding";
 
 export type Result = { ok: true } | { ok: false; error: string };
@@ -90,6 +91,13 @@ async function eventSeatsUsed(eventId: string, exceptGuestId?: number) {
   return rows.reduce((a, r) => a + r.seats, 0);
 }
 
+// A drink from the list (Admin → Boissons), or null.
+async function validDrink(drink: string) {
+  if (!drink) return null;
+  const { drinks } = await getSiteContent();
+  return drinks.some((d) => d.key === drink) ? drink : null;
+}
+
 // ---------- guests ----------
 export async function saveGuest(input: GuestInput): Promise<Result> {
   await requireAdmin();
@@ -145,7 +153,7 @@ export async function saveGuest(input: GuestInput): Promise<Result> {
     phone: input.phone.trim() || null,
     email: input.email.trim() || null,
     locale: input.locale === "en" ? ("en" as const) : ("fr" as const),
-    drink: (DRINKS as readonly string[]).includes(input.drink) ? input.drink : null,
+    drink: await validDrink(input.drink),
     tableId: input.tableId || null,
     notes: input.notes.trim() || null,
   };

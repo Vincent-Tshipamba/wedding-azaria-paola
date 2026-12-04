@@ -8,12 +8,14 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { Link } from "@/src/i18n/navigation";
 import { wedding } from "@/lib/wedding";
 import { cn } from "@/lib/utils";
+import type { DrinkOption } from "@/lib/site-shared";
 import { RsvpDialog, type Rsvp } from "./RsvpDialog";
 
 export type InvitationData = {
   token: string; qr: string; name: string; seats: number; companion: "none" | "wife" | "husband";
   status: Rsvp["status"]; drink: string | null; tableName: string | null;
   events: { id: string; date: string; venue: string | null; address: string | null; dressCode: string | null }[];
+  photo: string; caption: string; drinks: DrinkOption[]; // editable in Admin → Site / Boissons
 };
 
 type Phase = "sealed" | "opening" | "letter" | "leaflet" | "open";
@@ -99,7 +101,7 @@ export function InvitationExperience({ data }: { data: InvitationData }) {
       {shown === "open" && rsvp.status === "confirmed" && <Pass data={data} />}
       {shown === "open" && rsvp.status === "pending" && <PassLocked onRsvp={() => setDialog(true)} />}
 
-      <RsvpDialog open={dialog} onOpenChange={onDialogChange} token={data.token} current={rsvp} onSaved={onSaved} />
+      <RsvpDialog open={dialog} onOpenChange={onDialogChange} token={data.token} current={rsvp} onSaved={onSaved} drinks={data.drinks} />
     </main>
   );
 }
@@ -215,7 +217,7 @@ function Leaflet({ data, rsvp, dates, open, vertical, reduce, onRsvp }: {
             animate={vertical ? { rotateX: open ? 0 : 180 } : { rotateY: open ? 0 : 180 }}
             transition={{ duration: dur, ease: SOFT }}
           >
-            <div className={cn("absolute inset-0 shadow-[0_30px_80px_rgba(0,0,0,.6)]", hidden)}><PhotoPage vertical={vertical} /></div>
+            <div className={cn("absolute inset-0 shadow-[0_30px_80px_rgba(0,0,0,.6)]", hidden)}><PhotoPage vertical={vertical} photo={data.photo} caption={data.caption} /></div>
             <div className={cn("absolute inset-0 shadow-[0_30px_80px_rgba(0,0,0,.6)]", hidden)} style={{ transform: vertical ? "rotateX(180deg)" : "rotateY(180deg)" }}><CoverArt date={dates.cover} /></div>
           </motion.div>
         </div>
@@ -232,15 +234,14 @@ const Hinge = ({ vertical, side }: { vertical: boolean; side: "first" | "second"
     side === "first" ? (vertical ? "bottom-0 bg-linear-to-t" : "right-0 bg-linear-to-l") : (vertical ? "top-0 bg-linear-to-b" : "left-0 bg-linear-to-r"))} />
 );
 
-function PhotoPage({ vertical }: { vertical: boolean }) {
-  const t = useTranslations("invitation");
+function PhotoPage({ vertical, photo, caption }: { vertical: boolean; photo: string; caption: string }) {
   const { bride, groom } = wedding.couple;
   return (
     <div className={cn("relative grid size-full grid-rows-[1fr_auto] gap-4 overflow-hidden border border-gold/50 p-5 md:p-7", paper, vertical ? "rounded-t-sm" : "rounded-l-sm")}>
       <div className="relative min-h-60 overflow-hidden rounded-t-full border border-gold/60 p-1.5">
         <div className="relative size-full overflow-hidden rounded-t-full">
-          {wedding.couplePhoto ? (
-            <Image src={wedding.couplePhoto} alt={`${groom.firstName} & ${bride.firstName}`} fill sizes="(min-width: 768px) 480px, 90vw" className="object-cover" />
+          {photo ? (
+            <Image src={photo} alt={`${groom.firstName} & ${bride.firstName}`} fill sizes="(min-width: 768px) 480px, 90vw" className="object-cover" />
           ) : (
             <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,rgba(179,18,31,.7),#0a0809_75%)]">
               <svg aria-hidden viewBox="0 0 200 120" className="w-40 text-gold-soft" fill="none" stroke="currentColor" strokeWidth="3"><circle cx="78" cy="60" r="42" /><circle cx="122" cy="60" r="42" /></svg>
@@ -251,7 +252,7 @@ function PhotoPage({ vertical }: { vertical: boolean }) {
       </div>
       <div className="text-center">
         <p className="font-script text-4xl text-gold-soft md:text-5xl">{groom.firstName} &amp; {bride.firstName}</p>
-        <p className="mt-1 text-[10px] uppercase tracking-[0.35em] text-gold">{t("photoCaption")}</p>
+        <p className="mt-1 text-[10px] uppercase tracking-[0.35em] text-gold">{caption}</p>
       </div>
       <Hinge vertical={vertical} side="first" />
     </div>

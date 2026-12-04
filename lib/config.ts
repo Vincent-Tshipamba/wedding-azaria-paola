@@ -33,15 +33,13 @@ export const EVENT_LABELS: Record<string, string> = {
 
 export const COMPANIONS = ["none", "wife", "husband"] as const;
 
-// Used by the public RSVP form (bilingual) and by the admin (always "fr").
+// DEFAULT drinks list and their labels. The live list is edited in Admin → Boissons (site_content "drinks").
 // Brand names stay as they are; generic drinks are translated.
-const DRINK_LABELS: Record<string, { fr: string; en: string }> = {
+export const DRINK_LABELS: Record<string, { fr: string; en: string }> = {
   Wine: { fr: "Vin", en: "Wine" },
   "Soft drink": { fr: "Boisson gazeuse", en: "Soft drink" },
   Water: { fr: "Eau", en: "Water" },
 };
-export const drinkLabel = (d: string, locale: string) =>
-  DRINK_LABELS[d]?.[locale === "en" ? "en" : "fr"] ?? d;
 
 // Who invited the guest (the bride or the groom)
 // Stored value stays "azarias" (existing rows); only the label shows the correct name.
