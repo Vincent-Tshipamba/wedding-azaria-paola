@@ -1,4 +1,4 @@
-# Paola & Azarias — Wedding App
+# Paola & Azaria — Wedding App
 
 A complete wedding website and guest-management app for one couple (Paola Odimba & Azaria Mbiye).
 It is built to become generic later, but today everything is specific to this couple.
@@ -208,7 +208,7 @@ ceremonies (date, time, venue, address) · interactive DomeGallery · French/Eng
 Invalid links show a friendly "Invitation not found" page.
 
 ### 8.3 Admin (`/admin`, French only)
-- **Invités**: add / edit / delete; search; filters by **status, ceremony, who invited (Paola / Azarias / not specified) and single / couple**;
+- **Invités**: add / edit / delete; search; filters by **status, ceremony, who invited (Paola / Azaria / not specified) and single / couple**;
   counts per side; CSV export; per-guest **QR dialog** (WhatsApp, email, copy link, PNG; the message is written in the guest's language).
   "Invité par" is required.
 - **Événements**: per ceremony — **date & time, venue, address (FR/EN)**, **total seats** (saving a guest that would exceed it is refused;
