@@ -10,7 +10,6 @@ import StarBorder from "./StarBorder";
 
 export type HeroGuest = {
     name: string;
-    companion: "none" | "wife" | "husband";
     status: "pending" | "confirmed" | "declined";
     invitationHref: string;
 };
@@ -29,7 +28,7 @@ export function Hero({ dates: range, guest }: { dates: { first: string; last: st
                 {guest && (
                     <FadeContent blur duration={900}>
                         <p className="mb-4 font-serif text-lg italic text-cream sm:text-2xl">
-                            {t(`greeting.${guest.companion}`, { name: guest.name })}
+                            {t("greeting", { name: guest.name })}
                         </p>
                     </FadeContent>
                 )}

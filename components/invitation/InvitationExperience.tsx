@@ -268,8 +268,8 @@ function InvitationPage({ data, rsvp, dates, vertical, onRsvp }: { data: Invitat
       <div aria-hidden className="pointer-events-none absolute inset-2 border border-gold/20" />
       <p className="text-[10px] uppercase tracking-[0.4em] text-gold">{t("kicker")}</p>
       <p className="font-script text-4xl leading-tight text-gold-soft sm:text-5xl">{data.name}</p>
-      {data.companion !== "none" && <p className="font-serif text-xl italic text-cream">{t(`companion.${data.companion}`)}</p>}
-      <p className="max-w-xs font-serif text-lg italic leading-snug text-cream/80">{t("text")}</p>
+      {/* the companion ("et votre épouse / époux") is part of the sentence itself */}
+      <p className="max-w-xs font-serif text-lg italic leading-snug text-cream/80">{t("text", { companion: data.companion })}</p>
       <p className="text-xs uppercase tracking-[0.3em] text-gold">{dates}</p>
       <div aria-hidden className="flex items-center gap-3 text-gold"><span className="h-px w-10 bg-gold/50" />✦<span className="h-px w-10 bg-gold/50" /></div>
 

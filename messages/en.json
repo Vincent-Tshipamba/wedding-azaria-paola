@@ -19,11 +19,7 @@
         "dates": "{first} & {second}",
         "cta": "Save the dates",
         "privateHint": "Open your personal invitation to see the details of the celebration.",
-        "greeting": {
-            "none": "Welcome, {name}",
-            "wife": "Welcome, {name} and your wife",
-            "husband": "Welcome, {name} and your husband"
-        },
+        "greeting": "Welcome, {name}",
         "rsvp": {
             "pending": "Please let us know if you can come",
             "confirmed": "Attendance confirmed — thank you!",
@@ -106,7 +102,7 @@
     },
     "invitation": {
         "kicker": "You are invited",
-        "text": "Two hearts, one promise, a shared path. We have decided to say “I do” and would be delighted to share this moment with you.",
+        "text": "Two hearts, one promise, a shared path. We have decided to say “I do” and would be delighted to share this moment with {companion, select, wife {you and your wife} husband {you and your husband} other {you}}.",
         "seats": "{count, plural, one {# seat reserved} other {# seats reserved}}",
         "table": "Your table: {name}",
         "tableSoon": "Your table will be announced soon.",

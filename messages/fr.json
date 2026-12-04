@@ -19,11 +19,7 @@
         "dates": "{first} & {second}",
         "cta": "Réservez les dates",
         "privateHint": "Ouvrez votre invitation personnelle pour découvrir les détails de la fête.",
-        "greeting": {
-            "none": "Bienvenue, {name}",
-            "wife": "Bienvenue, {name} et votre épouse",
-            "husband": "Bienvenue, {name} et votre époux"
-        },
+        "greeting": "Bienvenue, {name}",
         "rsvp": {
             "pending": "Merci de nous confirmer votre présence",
             "confirmed": "Présence confirmée — merci !",
@@ -112,7 +108,7 @@
     },
     "invitation": {
         "kicker": "Vous êtes invité(e)",
-        "text": "Deux cœurs, une promesse, un même chemin. Nous avons décidé de nous dire « oui » et serions heureux de partager ce moment avec vous.",
+        "text": "Deux cœurs, une promesse, un même chemin. Nous avons décidé de nous dire « oui » et serions heureux de partager ce moment avec {companion, select, wife {vous et votre épouse} husband {vous et votre époux} other {vous}}.",
         "seats": "{count, plural, one {# place réservée} other {# places réservées}}",
         "table": "Votre table : {name}",
         "tableSoon": "Votre table vous sera communiquée prochainement.",

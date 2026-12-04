@@ -16,7 +16,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <Navbar />
       <Hero
         dates={first && last && next ? { first, last, next } : null}
-        guest={guest && { name: guest.name, companion: guest.companion, status: guest.status, invitationHref: `/${locale}/invitation/${guest.token}` }}
+        guest={guest && { name: guest.name, status: guest.status, invitationHref: `/${locale}/invitation/${guest.token}` }}
       />
       <Marquee date={first} />
       <Couple />
