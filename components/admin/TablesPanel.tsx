@@ -1,58 +1,248 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
-import type { Guest, TableRow } from "@/db/schema";
+import Link from "next/link";
+import { Check, Copy, Eye, MessageCircle, Pencil, Plus, RefreshCw, Trash2, UserPlus, X } from "lucide-react";
+import type { Guest, TableRow, Waiter, Zone } from "@/db/schema";
 import { deleteTable, saveTable } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
+import { deleteWaiter, deleteZone, regenerateWaiterLink, saveWaiter, saveZone } from "@/lib/zone-actions";
 
-export function TablesPanel({ guests, tables }: { guests: Guest[]; tables: TableRow[] }) {
-    const [name, setName] = useState("");
-    const [capacity, setCapacity] = useState(10);
-    const [error, setError] = useState("");
-    const [, start] = useTransition();
+type Res = { ok: true } | { ok: false; error: string };
+const Label = ({ text, children }: { text: string; children: React.ReactNode }) => (
+    <label className="space-y-1.5 text-xs uppercase tracking-[0.15em] text-gold">{text}{children}</label>
+);
+const seatsOf = (gs: Guest[]) => gs.filter((g) => g.status !== "declined").reduce((a, g) => a + g.seats, 0);
 
-    const add = (e: React.FormEvent) => {
-        e.preventDefault();
-        start(async () => {
-            const r = await saveTable({ name, capacity });
-            if (r.ok) { setName(""); setError(""); } else setError(r.error);
-        });
-    };
-
+/** Waiters, zones (one waiter each) and the tables of each zone. */
+export function TablesPanel({ guests, tables, zones, waiters }: { guests: Guest[]; tables: TableRow[]; zones: Zone[]; waiters: Waiter[] }) {
+    const orphans = tables.filter((t) => !zones.some((z) => z.id === t.zoneId));
     return (
-        <div>
-            <form onSubmit={add} className="mb-6 flex flex-wrap items-end gap-3">
-                <label className="space-y-1.5 text-xs uppercase tracking-[0.15em] text-gold">Nom de la table<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Table 1" className={`${field} w-56`} /></label>
-                <label className="space-y-1.5 text-xs uppercase tracking-[0.15em] text-gold">Places<input type="number" min={1} max={10} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} className={`${field} w-24`} /></label>
-                <button className={btnGold}><Plus className="size-4" />Ajouter une table</button>
-                {error && <p role="alert" className="w-full text-sm text-ember">{error}</p>}
-            </form>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {tables.map((t) => <TableCard key={t.id} table={t} guests={guests.filter((g) => g.tableId === t.id)} />)}
+        <div className="space-y-10">
+            <WaitersSection waiters={waiters} zones={zones} />
+            <section className="space-y-4">
+                <div>
+                    <h2 className="font-serif text-3xl text-gold-soft">Zones &amp; tables</h2>
+                    <p className="mt-1 max-w-2xl text-sm text-cream/60">
+                        Chaque zone regroupe des tables et est confiée à un serveur. Quand un invité est scanné à l&apos;entrée, le serveur de la zone de sa table est prévenu
+                        et voit les boissons choisies. Une nouvelle table va dans la première zone si aucune n&apos;est choisie.
+                    </p>
+                </div>
+                <NewZone waiters={waiters} />
+                <NewTable zones={zones} />
+                {zones.map((z) => (
+                    <ZoneBlock key={z.id} zone={z} zones={zones} waiters={waiters} tables={tables.filter((t) => t.zoneId === z.id)} guests={guests} />
+                ))}
+                {orphans.length > 0 && (
+                    <div className="rounded-xl border border-dashed border-ember/40 p-4">
+                        <h3 className="font-serif text-2xl text-ember">Tables sans zone</h3>
+                        <p className="mb-3 text-sm text-cream/60">Aucun serveur n&apos;est prévenu pour ces tables : modifiez-les pour choisir une zone.</p>
+                        <TableGrid tables={orphans} zones={zones} guests={guests} />
+                    </div>
+                )}
                 {!tables.length && <p className="text-cream/50">Aucune table. Créez la première ci-dessus, puis assignez les invités depuis leur fiche.</p>}
-            </div>
+            </section>
         </div>
     );
 }
 
-function TableCard({ table, guests }: { table: TableRow; guests: Guest[] }) {
+function useAction() {
+    const [error, setError] = useState("");
+    const [pending, start] = useTransition();
+    const run = (fn: () => Promise<Res>, onOk?: () => void) =>
+        start(async () => {
+            const r = await fn();
+            if (r.ok) { setError(""); onOk?.(); } else setError(r.error);
+        });
+    return { error, pending, run };
+}
+
+/* ───────────── Waiters ───────────── */
+
+const accessUrl = (w: Waiter) => `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/admin/service/acces/${w.token}`;
+
+function WaitersSection({ waiters, zones }: { waiters: Waiter[]; zones: Zone[] }) {
+    const [name, setName] = useState("");
+    const [phone, setPhone] = useState("");
+    const { error, pending, run } = useAction();
+    return (
+        <section className="space-y-4">
+            <div>
+                <h2 className="font-serif text-3xl text-gold-soft">Serveurs</h2>
+                <p className="mt-1 max-w-2xl text-sm text-cream/60">
+                    Envoyez à chaque serveur son lien personnel : il ouvre son écran « Service » (tables de ses zones, arrivées, boissons) sans mot de passe.
+                    « Nouveau lien » désactive l&apos;ancien (téléphone perdu…).
+                </p>
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); run(() => saveWaiter({ name, phone }), () => { setName(""); setPhone(""); }); }} className="flex flex-wrap items-end gap-3">
+                <Label text="Nom"><input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Mireille" className={`${field} w-48`} /></Label>
+                <Label text="Téléphone (WhatsApp)"><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+243…" className={`${field} w-44`} /></Label>
+                <button disabled={pending} className={btnGold}><UserPlus className="size-4" />Ajouter un serveur</button>
+                {error && <p role="alert" className="w-full text-sm text-ember">{error}</p>}
+            </form>
+            <div className="grid gap-3 md:grid-cols-2">
+                {waiters.map((w) => <WaiterCard key={w.id} waiter={w} zones={zones.filter((z) => z.waiterId === w.id)} />)}
+            </div>
+        </section>
+    );
+}
+
+function WaiterCard({ waiter, zones }: { waiter: Waiter; zones: Zone[] }) {
+    const [edit, setEdit] = useState(false);
+    const [name, setName] = useState(waiter.name);
+    const [phone, setPhone] = useState(waiter.phone ?? "");
+    const [copied, setCopied] = useState(false);
+    const { error, pending, run } = useAction();
+    const share = () => {
+        const url = accessUrl(waiter);
+        const text = encodeURIComponent(`Bonjour ${waiter.name}, voici votre accès au service du mariage d'Azaria & Paola : ${url}\nOuvrez-le sur votre téléphone, touchez « Activer les alertes » et gardez-le à portée de main pendant la soirée.`);
+        return `https://wa.me/${(waiter.phone ?? "").replace(/\D/g, "")}?text=${text}`;
+    };
+    return (
+        <div className="space-y-3 rounded-xl border border-gold/20 bg-surface p-4">
+            {edit ? (
+                <div className="flex flex-wrap gap-2">
+                    <input value={name} onChange={(e) => setName(e.target.value)} className={`${field} w-40 flex-1`} aria-label="Nom" />
+                    <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+243…" className={`${field} w-36`} aria-label="Téléphone" />
+                    <button aria-label="Enregistrer" disabled={pending} onClick={() => run(() => saveWaiter({ id: waiter.id, name, phone }), () => setEdit(false))} className={btnGold}><Check className="size-4" /></button>
+                    <button aria-label="Annuler" onClick={() => setEdit(false)} className={btnGhost}><X className="size-4" /></button>
+                </div>
+            ) : (
+                <div className="flex items-start justify-between gap-2">
+                    <div>
+                        <p className="font-serif text-2xl text-cream">{waiter.name}</p>
+                        <p className="text-sm text-cream/60">{waiter.phone || "Pas de téléphone"} · {zones.length ? zones.map((z) => z.name).join(", ") : <span className="text-ember">aucune zone</span>}</p>
+                    </div>
+                    <div className="flex gap-1">
+                        <button aria-label="Modifier" onClick={() => setEdit(true)} className={btnGhost}><Pencil className="size-4" /></button>
+                        <button aria-label="Supprimer" disabled={pending} onClick={() => confirm(`Supprimer ${waiter.name} ? Ses zones n'auront plus de serveur.`) && run(() => deleteWaiter(waiter.id))} className={btnGhost}><Trash2 className="size-4" /></button>
+                    </div>
+                </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+                <Link href={share()} target="_blank" rel="noreferrer" className={btnGhost}><MessageCircle className="size-4" />WhatsApp</Link>
+                <button onClick={async () => { await navigator.clipboard.writeText(accessUrl(waiter)); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={btnGhost}>
+                    {copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? "Copié" : "Copier le lien"}
+                </button>
+                <Link href={`/admin/service?w=${waiter.id}`} className={btnGhost}><Eye className="size-4" />Voir son écran</Link>
+                <button disabled={pending} onClick={() => confirm("Créer un nouveau lien ? L'ancien ne fonctionnera plus.") && run(() => regenerateWaiterLink(waiter.id))} className={btnGhost}><RefreshCw className="size-4" />Nouveau lien</button>
+            </div>
+            {error && <p role="alert" className="text-sm text-ember">{error}</p>}
+        </div>
+    );
+}
+
+/* ───────────── Zones ───────────── */
+
+const WaiterSelect = ({ value, onChange, waiters }: { value: number | null; onChange: (v: number | null) => void; waiters: Waiter[] }) => (
+    <select value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`${field} w-48`}>
+        <option value="">Aucun serveur</option>
+        {waiters.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+    </select>
+);
+
+function NewZone({ waiters }: { waiters: Waiter[] }) {
+    const [name, setName] = useState("");
+    const [waiterId, setWaiterId] = useState<number | null>(null);
+    const { error, pending, run } = useAction();
+    return (
+        <form onSubmit={(e) => { e.preventDefault(); run(() => saveZone({ name, waiterId }), () => setName("")); }} className="flex flex-wrap items-end gap-3">
+            <Label text="Nouvelle zone"><input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Zone 2 — près de la scène" className={`${field} w-64`} /></Label>
+            <Label text="Serveur"><WaiterSelect value={waiterId} onChange={setWaiterId} waiters={waiters} /></Label>
+            <button disabled={pending} className={btnGhost}><Plus className="size-4" />Ajouter la zone</button>
+            {error && <p role="alert" className="w-full text-sm text-ember">{error}</p>}
+        </form>
+    );
+}
+
+function NewTable({ zones }: { zones: Zone[] }) {
+    const [name, setName] = useState("");
+    const [capacity, setCapacity] = useState(10);
+    const [zoneId, setZoneId] = useState<number | null>(null);
+    const { error, pending, run } = useAction();
+    return (
+        <form onSubmit={(e) => { e.preventDefault(); run(() => saveTable({ name, capacity, zoneId: zoneId ?? zones[0]?.id ?? null }), () => setName("")); }} className="flex flex-wrap items-end gap-3">
+            <Label text="Nom de la table"><input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Table 1" className={`${field} w-56`} /></Label>
+            <Label text="Places"><input type="number" min={1} max={50} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} className={`${field} w-24`} /></Label>
+            <Label text="Zone">
+                <select value={zoneId ?? zones[0]?.id ?? ""} onChange={(e) => setZoneId(Number(e.target.value) || null)} className={`${field} w-48`}>
+                    {!zones.length && <option value="">Zone 1 (créée automatiquement)</option>}
+                    {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+                </select>
+            </Label>
+            <button disabled={pending} className={btnGold}><Plus className="size-4" />Ajouter une table</button>
+            {error && <p role="alert" className="w-full text-sm text-ember">{error}</p>}
+        </form>
+    );
+}
+
+function ZoneBlock({ zone, zones, waiters, tables, guests }: { zone: Zone; zones: Zone[]; waiters: Waiter[]; tables: TableRow[]; guests: Guest[] }) {
+    const [edit, setEdit] = useState(false);
+    const [name, setName] = useState(zone.name);
+    const { error, pending, run } = useAction();
+    const zoneGuests = guests.filter((g) => tables.some((t) => t.id === g.tableId));
+    const expected = seatsOf(zoneGuests);
+    const arrived = zoneGuests.reduce((a, g) => a + g.arrived, 0);
+    return (
+        <div className="space-y-3 rounded-xl border border-gold/25 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                {edit ? (
+                    <div className="flex gap-2">
+                        <input value={name} onChange={(e) => setName(e.target.value)} className={`${field} w-56`} aria-label="Nom de la zone" />
+                        <button aria-label="Enregistrer" disabled={pending} onClick={() => run(() => saveZone({ id: zone.id, name, waiterId: zone.waiterId }), () => setEdit(false))} className={btnGold}><Check className="size-4" /></button>
+                        <button aria-label="Annuler" onClick={() => setEdit(false)} className={btnGhost}><X className="size-4" /></button>
+                    </div>
+                ) : (
+                    <h3 className="font-serif text-2xl text-gold-soft">
+                        {zone.name} <span className="text-sm text-cream/50">· {tables.length} table{tables.length > 1 ? "s" : ""} · {arrived}/{expected} présents</span>
+                    </h3>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    <WaiterSelect value={zone.waiterId} waiters={waiters} onChange={(waiterId) => run(() => saveZone({ id: zone.id, name: zone.name, waiterId }))} />
+                    <button aria-label="Renommer la zone" onClick={() => setEdit(true)} className={btnGhost}><Pencil className="size-4" /></button>
+                    <button aria-label="Supprimer la zone" disabled={pending || tables.length > 0} title={tables.length ? "Déplacez d'abord ses tables" : "Supprimer la zone"}
+                        onClick={() => confirm(`Supprimer ${zone.name} ?`) && run(() => deleteZone(zone.id))} className={btnGhost}><Trash2 className="size-4" /></button>
+                </div>
+            </div>
+            {!zone.waiterId && <p className="text-sm text-ember">Aucun serveur : personne ne sera prévenu des arrivées de cette zone.</p>}
+            {error && <p role="alert" className="text-sm text-ember">{error}</p>}
+            <TableGrid tables={tables} zones={zones} guests={guests} />
+        </div>
+    );
+}
+
+/* ───────────── Tables ───────────── */
+
+function TableGrid({ tables, zones, guests }: { tables: TableRow[]; zones: Zone[]; guests: Guest[] }) {
+    if (!tables.length) return <p className="text-sm text-cream/50">Aucune table dans cette zone.</p>;
+    return (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {tables.map((t) => <TableCard key={t.id} table={t} zones={zones} guests={guests.filter((g) => g.tableId === t.id)} />)}
+        </div>
+    );
+}
+
+function TableCard({ table, zones, guests }: { table: TableRow; zones: Zone[]; guests: Guest[] }) {
     const [edit, setEdit] = useState(false);
     const [name, setName] = useState(table.name);
     const [capacity, setCapacity] = useState(table.capacity);
-    const [error, setError] = useState("");
-    const [, start] = useTransition();
-    const used = guests.filter((g) => g.status !== "declined").reduce((a, g) => a + g.seats, 0);
+    const [zoneId, setZoneId] = useState<number | null>(table.zoneId ?? zones[0]?.id ?? null);
+    const { error, pending, run } = useAction();
+    const used = seatsOf(guests);
+    const arrived = guests.reduce((a, g) => a + g.arrived, 0);
     const pct = Math.min(100, (used / table.capacity) * 100);
 
     return (
         <div className="rounded-xl border border-gold/20 bg-surface p-5">
             {edit ? (
                 <div className="space-y-2">
-                    <input value={name} onChange={(e) => setName(e.target.value)} className={field} />
-                    <input type="number" min={1} max={10} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} className={field} />
+                    <input value={name} onChange={(e) => setName(e.target.value)} className={field} aria-label="Nom" />
+                    <input type="number" min={1} max={50} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} className={field} aria-label="Places" />
+                    <select value={zoneId ?? ""} onChange={(e) => setZoneId(Number(e.target.value) || null)} className={field} aria-label="Zone">
+                        {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+                    </select>
                     {error && <p className="text-xs text-ember">{error}</p>}
                     <div className="flex gap-2">
-                        <button aria-label="Enregistrer" onClick={() => start(async () => { const r = await saveTable({ id: table.id, name, capacity }); if (r.ok) setEdit(false); else setError(r.error); })} className={btnGold}><Check className="size-4" /></button>
+                        <button aria-label="Enregistrer" disabled={pending} onClick={() => run(() => saveTable({ id: table.id, name, capacity, zoneId }), () => setEdit(false))} className={btnGold}><Check className="size-4" /></button>
                         <button aria-label="Annuler" onClick={() => setEdit(false)} className={btnGhost}><X className="size-4" /></button>
                     </div>
                 </div>
@@ -62,10 +252,10 @@ function TableCard({ table, guests }: { table: TableRow; guests: Guest[] }) {
                         <h3 className="font-serif text-2xl text-gold-soft">{table.name}</h3>
                         <div className="flex gap-1">
                             <button aria-label="Modifier la table" onClick={() => setEdit(true)} className={btnGhost}><Pencil className="size-4" /></button>
-                            <button aria-label="Supprimer la table" disabled={guests.length > 0} title={guests.length > 0 ? "Réassignez d'abord ses invités à une autre table" : "Supprimer la table"} onClick={() => confirm(`Supprimer ${table.name} ?`) && start(async () => { const r = await deleteTable(table.id); if (!r.ok) setError(r.error); })} className={btnGhost}><Trash2 className="size-4" /></button>
+                            <button aria-label="Supprimer la table" disabled={pending || guests.length > 0} title={guests.length > 0 ? "Réassignez d'abord ses invités à une autre table" : "Supprimer la table"} onClick={() => confirm(`Supprimer ${table.name} ?`) && run(() => deleteTable(table.id))} className={btnGhost}><Trash2 className="size-4" /></button>
                         </div>
                     </div>
-                    <p className="mt-2 text-sm text-cream/60">{used} / {table.capacity} places</p>
+                    <p className="mt-2 text-sm text-cream/60">{used} / {table.capacity} places{arrived > 0 && ` · ${arrived} présent${arrived > 1 ? "s" : ""}`}</p>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${pct >= 100 ? "bg-ember" : "bg-gold"}`} style={{ width: `${pct}%` }} /></div>
                     {error && <p role="alert" className="mt-2 text-xs text-ember">{error}</p>}
                     <ul className="mt-4 space-y-1 text-sm text-cream/80">

@@ -379,7 +379,7 @@ export function ScannerApp({ initialTotals, isAdmin }: { initialTotals: Totals; 
                                 <>
                                     <p className="mt-2 font-script text-5xl leading-tight text-gold-soft">{d.guest.name}</p>
                                     <p className="mt-1 text-lg text-cream">
-                                        {d.guest.tableName ? `Table ${d.guest.tableName}` : "Table non assignée"} · {d.guest.arrived}/{d.guest.seats} présent{d.guest.arrived > 1 ? "s" : ""}
+                                        {d.guest.tableName ? `Table ${d.guest.tableName}${d.guest.zoneName ? ` · ${d.guest.zoneName}` : ""}` : "Table non assignée"} · {d.guest.arrived}/{d.guest.seats} présent{d.guest.arrived > 1 ? "s" : ""}
                                     </p>
                                     {d.guest.status === "pending" && <p className="mt-1 text-sm text-gold-soft">Présence non confirmée</p>}
                                     {d.guest.notes && <p className="mt-2 rounded-lg bg-black/30 px-3 py-2 text-sm text-cream/80">{d.guest.notes}</p>}

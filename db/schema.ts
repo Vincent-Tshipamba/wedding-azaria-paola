@@ -2,10 +2,27 @@ import { customType, integer, jsonb, pgTable, text, timestamp } from "drizzle-or
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
+// Waiters / waitresses: each opens /admin/service with their personal link (token) and serves the zones assigned to them.
+export const waiters = pgTable("waiters", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  token: text("token").notNull().unique(), // personal access link; regenerating it signs the old link out
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// A zone of the hall: a group of tables served by one waiter.
+export const zones = pgTable("zones", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull(),
+  waiterId: integer("waiter_id").references(() => waiters.id, { onDelete: "set null" }),
+});
+
 export const tables = pgTable("tables", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: text("name").notNull(),
   capacity: integer("capacity").notNull().default(10),
+  zoneId: integer("zone_id").references(() => zones.id, { onDelete: "set null" }), // new tables go to the first zone
 });
 
 export const guests = pgTable("guests", {
@@ -69,4 +86,6 @@ export const media = pgTable("media", {
 
 export type Guest = typeof guests.$inferSelect;
 export type TableRow = typeof tables.$inferSelect;
+export type Zone = typeof zones.$inferSelect;
+export type Waiter = typeof waiters.$inferSelect;
 export type EventSetting = typeof eventSettings.$inferSelect;

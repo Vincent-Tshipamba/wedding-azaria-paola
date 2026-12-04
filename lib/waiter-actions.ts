@@ -1,0 +1,67 @@
+"use server";
+import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import { checkins, guests, tables, zones } from "@/db/schema";
+import { getSiteContent } from "@/lib/site";
+import { drinksSummary, type Companion } from "@/lib/site-shared";
+import { resolveWaiter } from "@/lib/waiter-session";
+
+export type BoardGuest = {
+    id: number; name: string; seats: number; arrived: number; status: "pending" | "confirmed" | "declined";
+    companion: Companion; drinks: string; notes: string | null; at: string | null;
+};
+export type BoardTable = { id: number; name: string; capacity: number; guests: BoardGuest[] };
+export type BoardZone = { id: number; name: string; tables: BoardTable[] };
+/** One entry validated at the door for a guest of this waiter's zones. */
+export type Arrival = { id: string; at: string; guestId: number; name: string; count: number; table: string; zone: string; drinks: string; seats: number; arrived: number };
+export type Board = { waiter: { id: number; name: string }; zones: BoardZone[]; arrivals: Arrival[] };
+
+/** Everything the waiter's screen shows: their zones, tables, guests (with drinks) and the latest arrivals. */
+export async function getWaiterBoard(asId?: number): Promise<Board | null> {
+    const w = await resolveWaiter(asId);
+    if (!w) return null;
+
+    const zs = await db.select().from(zones).where(eq(zones.waiterId, w.id)).orderBy(zones.id);
+    const ts = zs.length ? await db.select().from(tables).where(inArray(tables.zoneId, zs.map((z) => z.id))).orderBy(tables.name) : [];
+    const gs = ts.length ? await db.select().from(guests).where(inArray(guests.tableId, ts.map((t) => t.id))).orderBy(guests.name) : [];
+    const { drinks } = await getSiteContent();
+
+    const view = (g: (typeof gs)[number]): BoardGuest => ({
+        id: g.id, name: g.name, seats: g.seats, arrived: g.arrived, status: g.status, companion: g.companion,
+        drinks: drinksSummary(drinks, g), notes: g.notes, at: g.checkedInAt?.toISOString() ?? null,
+    });
+    const expected = gs.filter((g) => g.status !== "declined" || g.arrived > 0); // a guest who declined but came anyway still shows
+
+    const recent = expected.length
+        ? await db
+            .select()
+            .from(checkins)
+            .where(and(inArray(checkins.guestId, expected.map((g) => g.id)), gt(checkins.delta, 0), gt(checkins.at, new Date(Date.now() - 24 * 3600 * 1000))))
+            .orderBy(desc(checkins.at))
+            .limit(30)
+        : [];
+
+    const tableOf = new Map(ts.map((t) => [t.id, t]));
+    const zoneOf = new Map(zs.map((z) => [z.id, z]));
+    const arrivals: Arrival[] = recent.flatMap((c) => {
+        const g = gs.find((x) => x.id === c.guestId);
+        const t = g?.tableId ? tableOf.get(g.tableId) : undefined;
+        if (!g || !t) return [];
+        return [{
+            id: c.id, at: c.at.toISOString(), guestId: g.id, name: g.name, count: c.delta, table: t.name,
+            zone: (t.zoneId && zoneOf.get(t.zoneId)?.name) || "", drinks: drinksSummary(drinks, g), seats: g.seats, arrived: g.arrived,
+        }];
+    });
+
+    return {
+        waiter: { id: w.id, name: w.name },
+        zones: zs.map((z) => ({
+            id: z.id,
+            name: z.name,
+            tables: ts
+                .filter((t) => t.zoneId === z.id)
+                .map((t) => ({ id: t.id, name: t.name, capacity: t.capacity, guests: expected.filter((g) => g.tableId === t.id).map(view) })),
+        })),
+        arrivals,
+    };
+}

@@ -1,6 +1,6 @@
 import { asc, desc } from "drizzle-orm";
 import { db } from "@/db";
-import { eventSettings, guests, tables } from "@/db/schema";
+import { eventSettings, guests, tables, waiters, zones } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { wedding } from "@/lib/wedding";
 import en from "@/messages/en.json";
@@ -16,11 +16,13 @@ const fromMessages = (m: Msgs, id: string, key: "venue" | "address") => {
 
 export default async function AdminPage() {
   await requireAdmin();
-  const [guestRows, tableRows, settings, site] = await Promise.all([
+  const [guestRows, tableRows, settings, site, zoneRows, waiterRows] = await Promise.all([
     db.select().from(guests).orderBy(desc(guests.createdAt)),
     db.select().from(tables).orderBy(asc(tables.name)),
     db.select().from(eventSettings),
     getSiteContent(),
+    db.select().from(zones).orderBy(asc(zones.id)),
+    db.select().from(waiters).orderBy(asc(waiters.name)),
   ]);
   // Values shown before the bride edits anything: lib/wedding.ts, or the translated texts (Kingdom Hall).
   const defaults = Object.fromEntries(
@@ -30,5 +32,5 @@ export default async function AdminPage() {
       addressFr: e.address || fromMessages(fr, e.id, "address"), addressEn: e.address || fromMessages(en, e.id, "address"),
     }]),
   );
-  return <AdminApp guests={guestRows} tables={tableRows} settings={settings} defaults={defaults} site={site} siteDefaults={siteDefaults()} />;
+  return <AdminApp guests={guestRows} tables={tableRows} settings={settings} defaults={defaults} site={site} siteDefaults={siteDefaults()} zones={zoneRows} waiters={waiterRows} />;
 }

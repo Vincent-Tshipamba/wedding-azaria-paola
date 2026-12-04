@@ -1,12 +1,12 @@
 import { ImageResponse } from "next/og";
 
-// App icon generated on the fly: /admin/pwa-icon/192?kind=admin|scan[&maskable=1]
+// App icon generated on the fly: /admin/pwa-icon/192?kind=admin|scan|service[&maskable=1]
 // (Replace with your own PNGs in /public whenever you like and point the manifests to them.)
 export async function GET(req: Request, { params }: { params: Promise<{ size: string }> }) {
     const { size: raw } = await params;
     const size = Math.min(Math.max(parseInt(raw, 10) || 192, 48), 1024);
     const url = new URL(req.url);
-    const scan = url.searchParams.get("kind") === "scan";
+    const kind = url.searchParams.get("kind");
     const inner = Math.round(size * (url.searchParams.has("maskable") ? 0.6 : 0.84)); // maskable icons must keep the art inside the central safe zone
 
     return new ImageResponse(
@@ -21,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ size: st
                 >
                     <div style={{ display: "flex", fontSize: Math.round(inner * 0.36), lineHeight: 1 }}>A&amp;P</div>
                     <div style={{ display: "flex", marginTop: Math.round(inner * 0.06), fontSize: Math.round(inner * 0.09), letterSpacing: Math.round(inner * 0.02), color: "#d4af37" }}>
-                        {scan ? "ENTRÉE" : "ADMIN"}
+                        {kind === "scan" ? "ENTRÉE" : kind === "service" ? "SERVICE" : "ADMIN"}
                     </div>
                 </div>
             </div>

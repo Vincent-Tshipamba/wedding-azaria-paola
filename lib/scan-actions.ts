@@ -2,7 +2,7 @@
 import { and, eq, ilike, lt, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { checkins, guests, tables } from "@/db/schema";
+import { checkins, guests, tables, zones } from "@/db/schema";
 import { requireStaff } from "@/lib/auth";
 
 export type ScanGuest = {
@@ -12,6 +12,7 @@ export type ScanGuest = {
   arrived: number;
   status: "pending" | "confirmed" | "declined";
   tableName: string | null;
+  zoneName?: string | null; // optional: rosters cached on a device before zones existed don't have it
   notes: string | null;
   at: string | null;
 };
@@ -27,27 +28,25 @@ export type Op = { id: string; token: string; delta: number; at: string };
 
 type Row = typeof guests.$inferSelect;
 
-const view = (g: Row, tableName: string | null): ScanGuest => ({
+const view = (g: Row, tableName: string | null, zoneName: string | null = null): ScanGuest => ({
   token: g.token,
   name: g.name,
   seats: g.seats,
   arrived: g.arrived,
   status: g.status,
   tableName,
+  zoneName,
   notes: g.notes,
   at: g.checkedInAt?.toISOString() ?? null,
 });
 async function viewOf(g: Row) {
-  let name: string | null = null;
-  if (g.tableId)
-    name =
-      (
-        await db
-          .select({ n: tables.name })
-          .from(tables)
-          .where(eq(tables.id, g.tableId))
-      )[0]?.n ?? null;
-  return view(g, name);
+  if (!g.tableId) return view(g, null);
+  const [t] = await db
+    .select({ table: tables.name, zone: zones.name })
+    .from(tables)
+    .leftJoin(zones, eq(zones.id, tables.zoneId))
+    .where(eq(tables.id, g.tableId));
+  return view(g, t?.table ?? null, t?.zone ?? null);
 }
 const byToken = async (token: string) =>
   (
@@ -122,12 +121,13 @@ export async function getRoster(): Promise<ScanGuest[]> {
   await requireStaff();
   const [gs, ts] = await Promise.all([
     db.select().from(guests),
-    db.select().from(tables),
+    db.select({ id: tables.id, name: tables.name, zone: zones.name }).from(tables).leftJoin(zones, eq(zones.id, tables.zoneId)),
   ]);
-  const names = new Map(ts.map((t) => [t.id, t.name]));
-  return gs.map((g) =>
-    view(g, g.tableId ? (names.get(g.tableId) ?? null) : null),
-  );
+  const byId = new Map(ts.map((t) => [t.id, t]));
+  return gs.map((g) => {
+    const t = g.tableId ? byId.get(g.tableId) : undefined;
+    return view(g, t?.name ?? null, t?.zone ?? null);
+  });
 }
 
 /** A QR code (or a name search result) was read. Single guests are checked in right away. */

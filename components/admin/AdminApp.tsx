@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import type { EventSetting, Guest, TableRow } from "@/db/schema";
+import type { EventSetting, Guest, TableRow, Waiter, Zone } from "@/db/schema";
 import { logout } from "@/lib/admin-actions";
 import { btnGhost, btnGold } from "@/lib/admin-ui";
 import type { SiteContent } from "@/lib/site-shared";
@@ -12,10 +12,10 @@ import { SitePanel } from "./SitePanel";
 import { GuestsPanel } from "./GuestsPanel";
 import { TablesPanel } from "./TablesPanel";
 
-const TABS = [["guests", "Invités"], ["events", "Événements"], ["tables", "Tables"], ["drinks", "Boissons"], ["site", "Site"]] as const;
+const TABS = [["guests", "Invités"], ["events", "Événements"], ["tables", "Tables & zones"], ["drinks", "Boissons"], ["site", "Site"]] as const;
 
-export function AdminApp({ guests, tables, settings, defaults, site, siteDefaults }: {
-    guests: Guest[]; tables: TableRow[]; settings: EventSetting[]; defaults: Record<string, EventDefaults>; site: SiteContent; siteDefaults: SiteContent;
+export function AdminApp({ guests, tables, settings, defaults, site, siteDefaults, zones, waiters }: {
+    guests: Guest[]; tables: TableRow[]; settings: EventSetting[]; defaults: Record<string, EventDefaults>; site: SiteContent; siteDefaults: SiteContent; zones: Zone[]; waiters: Waiter[];
 }) {
     const [tab, setTab] = useState<(typeof TABS)[number][0]>("guests");
     const active = guests.filter((g) => g.status !== "declined");
@@ -39,6 +39,7 @@ export function AdminApp({ guests, tables, settings, defaults, site, siteDefault
                 <div className="flex flex-wrap gap-2">
                     <InstallButton />
                     <Link href="/admin/scan" className={btnGhost}>Contrôle d&apos;entrée</Link>
+                    <Link href="/admin/service" className={btnGhost}>Écrans serveurs</Link>
                     <Link href="/" className={btnGhost}>Voir le site</Link>
                     <form action={logout}><button className={btnGold}>Se déconnecter</button></form>
                 </div>
@@ -63,7 +64,7 @@ export function AdminApp({ guests, tables, settings, defaults, site, siteDefault
 
             {tab === "guests" && <GuestsPanel guests={guests} tables={tables} settings={settings} drinks={site.drinks} />}
             {tab === "events" && <EventsPanel guests={guests} settings={settings} defaults={defaults} />}
-            {tab === "tables" && <TablesPanel guests={guests} tables={tables} />}
+            {tab === "tables" && <TablesPanel guests={guests} tables={tables} zones={zones} waiters={waiters} />}
             {tab === "drinks" && <DrinksPanel guests={active} drinks={site.drinks} />}
             {tab === "site" && <SitePanel site={site} defaults={siteDefaults} />}
         </div>

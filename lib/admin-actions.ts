@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { fromLocalInput } from "@/lib/event-time";
-import { eventSettings, guests, tables } from "@/db/schema";
+import { eventSettings, guests, tables, zones } from "@/db/schema";
 import {
   createSession,
   destroySession,
@@ -185,12 +185,24 @@ export async function markInvited(id: number): Promise<Result> {
 }
 
 // ---------- tables ----------
+/** The zone a table goes to when none is chosen: the first one ("Zone 1" is created if there is none yet). */
+async function defaultZoneId() {
+  const [first] = await db.select({ id: zones.id }).from(zones).orderBy(zones.id).limit(1);
+  if (first) return first.id;
+  const [created] = await db.insert(zones).values({ name: "Zone 1" }).returning({ id: zones.id });
+  return created.id;
+}
+
 export async function saveTable(input: {
   id?: number;
   name: string;
   capacity: number;
+  zoneId?: number | null;
 }): Promise<Result> {
   await requireAdmin();
+  let zoneId = input.zoneId ?? null;
+  if (zoneId && !(await db.select({ id: zones.id }).from(zones).where(eq(zones.id, zoneId))).length) zoneId = null;
+  zoneId ??= await defaultZoneId();
   const name = input.name.trim();
   const capacity = Math.min(Math.max(Math.trunc(input.capacity) || 0, 1), 50);
   if (!name) return { ok: false, error: "Le nom de la table est obligatoire" };
@@ -203,10 +215,10 @@ export async function saveTable(input: {
       };
     await db
       .update(tables)
-      .set({ name, capacity })
+      .set({ name, capacity, zoneId })
       .where(eq(tables.id, input.id));
   } else {
-    await db.insert(tables).values({ name, capacity });
+    await db.insert(tables).values({ name, capacity, zoneId });
   }
   refresh();
   return { ok: true };
