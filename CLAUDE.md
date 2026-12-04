@@ -30,6 +30,7 @@ Supabase Postgres via Drizzle + postgres-js, jose (JWT cookie auth), qrcode, jsq
 - Main site is private: guests are recognised by the `guest_token` cookie set by `/api/visit/<token>`;
   they only see their own ceremonies.
 - Editable public content lives in `site_content` (lib/site.ts = defaults + saved values; lib/site-shared.ts = client-safe types/helpers).
+  Open pages poll `/api/site-version` every 20 s and `router.refresh()` when it changes (components/LiveContent.tsx).
   Uploaded images: `media` table, served by `/api/media/<id>`. Drinks list is part of it (guests store the drink key).
 - Drinks: one per person — `drink` (guest) and `companionDrink` (spouse). Required to confirm the RSVP.
 - Zones & waiters: tables → zones; a zone has one or more waiters, a waiter serves one zone (`waiters.zoneId`). Waiters sign in with their personal link (`/admin/service/acces/<token>`, role `waiter`

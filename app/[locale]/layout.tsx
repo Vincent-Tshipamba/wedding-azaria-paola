@@ -4,7 +4,8 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Cormorant_Garamond, Great_Vibes, Inter } from "next/font/google";
 import { routing } from "@/src/i18n/routing";
-import { getSiteContent } from "@/lib/site";
+import { getSiteContent, siteVersion } from "@/lib/site";
+import { LiveContent } from "@/components/LiveContent";
 import "../globals.css";
 import SplashCursor from "@/components/SplashCursor";
 import { StarField } from "@/components/StarField";
@@ -55,7 +56,7 @@ export function generateStaticParams() {
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  const messages = await getMessages({ locale });
+  const [messages, version] = await Promise.all([getMessages({ locale }), siteVersion().catch(() => "")]);
   return (
     <html lang={locale} className={`${cormorant.variable} ${vibes.variable} ${inter.variable}`}>
       <body className="antialiased">
@@ -63,6 +64,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {/* <StarField /> */}
           <SplashCursor />
           {children}
+          <LiveContent version={version} />
         </NextIntlClientProvider>
       </body>
     </html>

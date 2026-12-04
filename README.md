@@ -227,6 +227,7 @@ Invalid links show a friendly "Invitation not found" page.
 - **Boissons**: people per drink (one drink per person: guest + spouse) and the **list of drinks** guests choose from (FR / EN names).
 - **Site**: bride / groom / "together" / invitation photos, 3D gallery (add, remove, reorder), story steps (FR / EN, add / remove / reorder),
   bios, "together" quote, invitation photo caption, hashtag. Photos are shrunk in the browser before upload.
+  Changes here and in Événements reach pages that are already open within about 20 s, without a reload (`components/LiveContent.tsx`).
 - Stats: invitations, expected / confirmed seats, pending, seated, entered.
 
 ### 8.4 Door scanner (`/admin/scan`)

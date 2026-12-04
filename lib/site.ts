@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
 import { siteContent } from "@/db/schema";
@@ -53,3 +54,14 @@ export const getSiteContent = cache(async (): Promise<SiteContent> => {
     }
     return content;
 });
+
+/** A fingerprint of everything the admin can change on the public site (Site tab and Événements tab).
+ *  Open pages poll it (components/LiveContent.tsx) and refresh themselves when it changes. */
+export async function siteVersion(): Promise<string> {
+    const rows = await db.execute<{ v: string }>(sql`
+        select md5(
+            coalesce((select string_agg(key || '@' || updated_at::text, ',' order by key) from site_content), '') || '|' ||
+            coalesce((select string_agg(e::text, ',' order by e.id) from event_settings e), '')
+        ) as v`);
+    return rows[0]?.v ?? "";
+}
