@@ -87,12 +87,26 @@ Get the two database strings in Supabase → **Connect**. Use the *pooler* strin
 (`db.xxx.supabase.co` is IPv6-only and fails on many networks). URL-encode special characters of the password
 (`@` → `%40`). The "public URL" (`https://xxxx.supabase.co`) is **not** a database URL.
 
-### 4.2 Database
+### 4.2 Database — one for development, one for production
+
+Use **two Supabase projects** (the free plan allows two): e.g. `wedding-dev` and `wedding-prod`.
+
+| File | Database | Read by |
+|---|---|---|
+| `.env.local` | **development** | `npm run dev`, `npm run db:push`, `npm run db:seed`, `npm run db:check` |
+| `.env.prod` | **production** (only `DATABASE_URL` and `DIRECT_URL`) | only `npm run db:push:prod` and `npm run db:check -- --prod`; Next never loads it |
+| Vercel → Settings → Environment Variables | production for **Production**, development for **Preview** | the deployed site |
+
+Both files are git-ignored. As soon as `.env.prod` exists, `npm run dev`, `db:push` and `db:seed` **refuse to run** if `.env.local` points to the
+production database (`db/env-guard.mjs`; `ALLOW_PROD_DB=1` to do it on purpose).
 
 ```bash
-npx drizzle-kit push        # creates / updates the tables from db/schema.ts
+npm run db:push            # development: creates / updates the tables from db/schema.ts
+npm run db:seed            # development: sample zones, tables, a waiter, singles and couples (+ the links to try them)
+npm run db:push:prod       # production: same schema, asks to confirm each change (--strict)
+npm run db:check           # which database, and its tables (add -- --prod for production)
 ```
-Then run **`supabase-rls.sql`** in Supabase → SQL Editor (also re-run it whenever a new table is added).
+Then run **`supabase-rls.sql`** in Supabase → SQL Editor, **in each project** (also re-run it whenever a new table is added).
 It enables Row Level Security with no policies, which blocks Supabase's public REST API on your guest data.
 The app is not affected: it connects with the database role directly.
 
@@ -101,7 +115,7 @@ Check: `select tablename, rowsecurity from pg_tables where schemaname = 'public'
 One-off migration (only if you created guests before the "religious" ceremony was replaced):
 `migration-religious-to-talk.sql`.
 
-Every time you edit `db/schema.ts`, run `npx drizzle-kit push` again.
+Every time you edit `db/schema.ts`: `npm run db:push`, test, then `npm run db:push:prod` when you deploy.
 
 ### 4.3 `next.config.ts`
 
@@ -130,7 +144,9 @@ Open `http://localhost:3000` (redirects to `/fr`), `/en`, `/admin`.
 wedding-app/
 ├── proxy.ts                       next-intl middleware (excludes /admin, /api, files)
 ├── next.config.ts                 cacheComponents: false + next-intl plugin
-├── drizzle.config.ts              drizzle-kit (reads .env.local)
+├── drizzle.config.ts              drizzle-kit, development database (.env.local)
+├── drizzle.prod.config.ts         drizzle-kit, production database (.env.prod)
+├── db/env-guard.mjs               refuses the production database in development
 ├── supabase-rls.sql               run in Supabase after each `drizzle-kit push`
 ├── migration-religious-to-talk.sql
 ├── .env.example
@@ -277,10 +293,11 @@ Everything marked "sample" (names of venues, bios, story, times) is imaginary an
 
 ## 10. Deployment checklist (Vercel or similar)
 
-1. Add the same environment variables in the host's settings. `DATABASE_URL` = Transaction pooler string. `DIRECT_URL` is only needed on your computer.
+1. Add the same environment variables in the host's settings, **scoped to Production** with the production database's `DATABASE_URL` (Transaction pooler string);
+   give **Preview** the development database. `DIRECT_URL` is only needed on your computer.
 2. Set **`NEXT_PUBLIC_APP_URL` to the real domain before building**; rebuild if it changes.
 3. Use a long unique `ADMIN_PASSWORD` (and `SCANNER_PASSWORD` for the door). Never commit `.env.local` (`.gitignore` must contain `.env*`).
-4. `npx drizzle-kit push` against the production database, then `supabase-rls.sql`.
+4. `npm run db:push:prod`, then `supabase-rls.sql` in the production project.
 5. **Supabase free projects pause after about a week of inactivity** → upgrade or keep it active before sending invitations.
 6. Export the guest CSV regularly (no automatic point-in-time restore on the free plan).
 7. Rehearse a week before: create a guest → open the invitation on a phone → confirm → scan the QR (online **and** in airplane mode).
@@ -291,7 +308,7 @@ Everything marked "sample" (names of venues, bios, story, times) is imaginary an
 
 | Symptom | Cause / fix |
 |---|---|
-| `Failed query: select … from "guests"` | Wrong connection string (the `https://…supabase.co` URL was used) or tables missing. Use the pooler `postgresql://…` strings, then `npx drizzle-kit push`. |
+| `Failed query: select … from "guests"` | Wrong connection string (the `https://…supabase.co` URL was used) or tables missing. Use the pooler `postgresql://…` strings, then `npm run db:push`. |
 | `drizzle-kit push` doesn't create tables | Use the **Session pooler** string (5432) for `DIRECT_URL`; the transaction pooler can't run migrations; the direct connection is IPv6-only. |
 | `AUTH_SECRET must be set` | `.env.local` missing or dev server not restarted. |
 | `/fr/invitation/<token>` → 404 | Wrong folder (`app/[locale]/(site)/invitation/[token]/page.tsx`), old copy still present, stale `.next` (delete it), or the token isn't in the database (compare with `select token from guests`). |

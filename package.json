@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:push": "drizzle-kit push",
+    "db:push:prod": "drizzle-kit push --config drizzle.prod.config.ts --strict --verbose",
+    "db:check": "node scripts/check-db.mjs",
+    "db:seed": "node scripts/seed-dev.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

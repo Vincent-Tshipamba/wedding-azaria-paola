@@ -15,7 +15,10 @@
   Only the public site and invitations are bilingual (fr default / en).
 - Dark theme only (night #0a0809, crimson #b3121f, gold #d4af37). No light theme.
 - `next.config.ts`: `cacheComponents: false`, and no `partialPrefetching`.
-- List installs, migrations and SQL separately (e.g. `npx drizzle-kit push`, re-run `supabase-rls.sql` for new tables).
+- List installs, migrations and SQL separately (e.g. `npm run db:push` then `npm run db:push:prod`, re-run `supabase-rls.sql`
+  for new tables in both projects). SQL fixes on data: say whether they are for development, production or both.
+- Two databases: development in `.env.local`, production in `.env.prod` (git-ignored, read only by the `:prod` scripts) and on Vercel.
+  Never point development tools at production; `db/env-guard.mjs` enforces it.
 - After changes, run `npm run lint` and `npm run build` and report results.
 - Bios, story, venues (except the Kingdom Hall) and times are SAMPLE content until replaced.
 
