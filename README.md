@@ -180,7 +180,7 @@ wedding-app/
 
 ## 7. Data model (`db/schema.ts`)
 
-- **`guests`** — name, phone, email, `seats`, `companion` (`none` | `wife` | `husband`), `invitedBy` (`paola` | `azarias`),
+- **`guests`** — name, phone, email, `seats` (1 for a single guest, 2 for a couple: set from `companion`), `companion` (`none` | `wife` | `husband`), `invitedBy` (`paola` | `azarias`),
   `locale` (language of the invitation), `status` (`pending` | `confirmed` | `declined`), `drink`, `events` (list of ceremony ids),
   `tableId`, `notes`, `token` (random, in the invitation URL / QR), `invitedAt`, `arrived` (seats inside), `guestIn` / `companionIn` (couple: which spouse is inside), `checkedInAt`.
 - **`guests.companionDrink`** — for a couple, the spouse's drink (`drink` is the guest's own).
@@ -227,12 +227,12 @@ Invalid links show a friendly "Invitation not found" page.
 - **Boissons**: people per drink (one drink per person: guest + spouse) and the **list of drinks** guests choose from (FR / EN names).
 - **Site**: bride / groom / "together" / invitation photos, 3D gallery (add, remove, reorder), story steps (FR / EN, add / remove / reorder),
   bios, "together" quote, invitation photo caption, hashtag. Photos are shrunk in the browser before upload.
-  Changes here and in Événements reach pages that are already open within about 20 s, without a reload (`components/LiveContent.tsx`).
+  Changes here and in Événements reach pages that are already open within about 20–45 s, without a reload (`components/LiveContent.tsx`;
+  the check is cached 15 s by the CDN, so its cost does not grow with the number of visitors).
 - Stats: invitations, expected / confirmed seats, pending, seated, entered.
 
 ### 8.4 Door scanner (`/admin/scan`)
-Camera reads the QR (≈8 times per second). Rules: single guest → checked in immediately (green); party → staff chooses how many enter now;
-**couple → staff taps who enters: "Époux", "Épouse" or both** (they can arrive separately; the second one is let in at the next scan, and the waiters are told which spouse arrived);
+Camera reads the QR (≈8 times per second). Rules: single guest → checked in immediately (green); **couple → staff taps who enters: "Époux", "Épouse" or both** (they can arrive separately; the second one is let in at the next scan, and the waiters are told which spouse arrived);
 already inside → orange with the time; declined → red, with an explicit "let in anyway"; invalid QR → red; mistaken entry → "Annuler".
 Also: manual **name search** (dead phone / unreadable QR), live "entered / expected" counter, last actions, sound + vibration.
 A second password (`SCANNER_PASSWORD`) gives door staff access to the scanner only.
