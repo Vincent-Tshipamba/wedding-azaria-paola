@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
-// App icon generated on the fly: /admin/pwa-icon/192?kind=admin|scan|service[&maskable=1]
+// App icon generated on the fly: /admin/pwa-icon/192?kind=admin|scan|service|app[&maskable=1]
+// kind=app: the monogram alone (avatar for GitHub, Vercel, WhatsApp…: see brand/).
 // (Replace with your own PNGs in /public whenever you like and point the manifests to them.)
 export async function GET(req: Request, { params }: { params: Promise<{ size: string }> }) {
     const { size: raw } = await params;
@@ -20,9 +21,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ size: st
                     }}
                 >
                     <div style={{ display: "flex", fontSize: Math.round(inner * 0.36), lineHeight: 1 }}>A&amp;P</div>
-                    <div style={{ display: "flex", marginTop: Math.round(inner * 0.06), fontSize: Math.round(inner * 0.09), letterSpacing: Math.round(inner * 0.02), color: "#d4af37" }}>
-                        {kind === "scan" ? "ENTRÉE" : kind === "service" ? "SERVICE" : "ADMIN"}
-                    </div>
+                    {kind !== "app" && (
+                        <div style={{ display: "flex", marginTop: Math.round(inner * 0.06), fontSize: Math.round(inner * 0.09), letterSpacing: Math.round(inner * 0.02), color: "#d4af37" }}>
+                            {kind === "scan" ? "ENTRÉE" : kind === "service" ? "SERVICE" : "ADMIN"}
+                        </div>
+                    )}
                 </div>
             </div>
         ),

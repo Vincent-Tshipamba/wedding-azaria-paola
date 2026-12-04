@@ -144,6 +144,7 @@ Open `http://localhost:3000` (redirects to `/fr`), `/en`, `/admin`.
 wedding-app/
 ├── proxy.ts                       next-intl middleware (excludes /admin, /api, files)
 ├── next.config.ts                 cacheComponents: false + next-intl plugin
+├── brand/avatar-*.png            app avatar (GitHub, Vercel, WhatsApp…), from /admin/pwa-icon/1024?kind=app
 ├── drizzle.config.ts              drizzle-kit, development database (.env.local)
 ├── drizzle.prod.config.ts         drizzle-kit, production database (.env.prod)
 ├── db/env-guard.mjs               refuses the production database in development
