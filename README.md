@@ -293,6 +293,23 @@ Everything marked "sample" (names of venues, bios, story, times) is imaginary an
 
 ## 10. Deployment checklist (Vercel or similar)
 
+### Branches
+| Branch | Role | Vercel | Database |
+|---|---|---|---|
+| `dev` | everyday work: commit and push here | **Preview** deployments (private by default, behind your Vercel login) | development |
+| `master` | production: only receives merges from `dev` | **Production** (the real domain) | production |
+
+Release: test on the `dev` preview, then
+```bash
+git switch master && git pull && git merge dev && git push   # deploys production
+npm run db:push:prod                                          # if db/schema.ts changed (before or right after the push)
+git switch dev
+```
+Vercel → Settings → Git: Production Branch = `master`. Settings → Environment Variables: production values scoped to **Production**,
+development values to **Preview** (and `NEXT_PUBLIC_APP_URL` = the preview address). Optional: Settings → Domains → add a fixed address
+(e.g. `wedding-paola-dev.vercel.app`) and assign it to the `dev` branch.
+
+
 1. Add the same environment variables in the host's settings, **scoped to Production** with the production database's `DATABASE_URL` (Transaction pooler string);
    give **Preview** the development database. `DIRECT_URL` is only needed on your computer.
 2. Set **`NEXT_PUBLIC_APP_URL` to the real domain before building**; rebuild if it changes.

@@ -22,6 +22,11 @@
 - After changes, run `npm run lint` and `npm run build` and report results.
 - Bios, story, venues (except the Kingdom Hall) and times are SAMPLE content until replaced.
 
+## Branches
+- `dev` = development (Vercel Preview, development database). Work and commit on `dev`.
+- `master` = production (Vercel Production, production database). Only merges from `dev`; never commit on it directly.
+- A release that changes `db/schema.ts` also needs `npm run db:push:prod`: say so.
+
 ## Stack
 Next.js 16 (App Router, Turbopack), React, TypeScript, Tailwind 4, shadcn/ui, Reactbits, motion, next-intl,
 Supabase Postgres via Drizzle + postgres-js, jose (JWT cookie auth), qrcode, jsqr, canvas-confetti.
