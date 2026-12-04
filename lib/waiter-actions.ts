@@ -1,7 +1,7 @@
 "use server";
-import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { checkins, guests, pushSubscriptions, tables, zones } from "@/db/schema";
+import { checkins, guests, pushSubscriptions, tables, waiters, zones } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { getSiteContent } from "@/lib/site";
 import { drinksSummary, type Companion } from "@/lib/site-shared";
@@ -13,16 +13,19 @@ export type BoardGuest = {
 };
 export type BoardTable = { id: number; name: string; capacity: number; guests: BoardGuest[] };
 export type BoardZone = { id: number; name: string; tables: BoardTable[] };
-/** One entry validated at the door for a guest of this waiter's zones. */
+/** One entry validated at the door for a guest of this waiter's zone. */
 export type Arrival = { id: string; at: string; guestId: number; name: string; count: number; table: string; zone: string; drinks: string; seats: number; arrived: number };
-export type Board = { waiter: { id: number; name: string }; zones: BoardZone[]; arrivals: Arrival[] };
+export type Board = { waiter: { id: number; name: string }; team: string[]; zones: BoardZone[]; arrivals: Arrival[] };
 
-/** Everything the waiter's screen shows: their zones, tables, guests (with drinks) and the latest arrivals. */
+/** Everything the waiter's screen shows: their zone, its tables, guests (with drinks) and the latest arrivals. */
 export async function getWaiterBoard(asId?: number): Promise<Board | null> {
     const w = await resolveWaiter(asId);
     if (!w) return null;
 
-    const zs = await db.select().from(zones).where(eq(zones.waiterId, w.id)).orderBy(zones.id);
+    const zs = w.zoneId ? await db.select().from(zones).where(eq(zones.id, w.zoneId)) : [];
+    const team = w.zoneId
+        ? (await db.select({ name: waiters.name }).from(waiters).where(and(eq(waiters.zoneId, w.zoneId), ne(waiters.id, w.id))).orderBy(waiters.name)).map((x) => x.name)
+        : [];
     const ts = zs.length ? await db.select().from(tables).where(inArray(tables.zoneId, zs.map((z) => z.id))).orderBy(tables.name) : [];
     const gs = ts.length ? await db.select().from(guests).where(inArray(guests.tableId, ts.map((t) => t.id))).orderBy(guests.name) : [];
     const { drinks } = await getSiteContent();
@@ -56,6 +59,7 @@ export async function getWaiterBoard(asId?: number): Promise<Board | null> {
 
     return {
         waiter: { id: w.id, name: w.name },
+        team,
         zones: zs.map((z) => ({
             id: z.id,
             name: z.name,

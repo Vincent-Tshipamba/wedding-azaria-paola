@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { sendNotification, WebPushError } from "web-push";
 import { db } from "@/db";
-import { guests, pushSubscriptions, tables, zones } from "@/db/schema";
+import { guests, pushSubscriptions, tables, waiters } from "@/db/schema";
 import { getSiteContent } from "@/lib/site";
 import { drinksSummary } from "@/lib/site-shared";
 
@@ -12,20 +12,24 @@ function vapid() {
     return { subject: process.env.VAPID_SUBJECT || "mailto:admin@example.com", publicKey, privateKey };
 }
 
-/** A guest was let in at the door: tell the waiter of their table's zone (on every phone they enabled alerts on). */
+/** A guest was let in at the door: tell the waiters of their table's zone (on every phone they enabled alerts on). */
 export async function notifyArrival(guestId: number, count: number) {
     const keys = vapid();
     if (!keys) return;
     const [row] = await db
-        .select({ guest: guests, table: tables.name, zone: zones.name, waiterId: zones.waiterId })
+        .select({ guest: guests, table: tables.name, zoneId: tables.zoneId })
         .from(guests)
         .innerJoin(tables, eq(tables.id, guests.tableId))
-        .innerJoin(zones, eq(zones.id, tables.zoneId))
         .where(eq(guests.id, guestId))
         .limit(1);
-    if (!row?.waiterId) return; // no table, no zone or no waiter for that zone
+    if (!row?.zoneId) return; // no table, or a table outside any zone
 
-    const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.waiterId, row.waiterId));
+    // every waiter of that zone, on every phone they enabled alerts on
+    const subs = await db
+        .select({ endpoint: pushSubscriptions.endpoint, p256dh: pushSubscriptions.p256dh, auth: pushSubscriptions.auth })
+        .from(pushSubscriptions)
+        .innerJoin(waiters, eq(waiters.id, pushSubscriptions.waiterId))
+        .where(eq(waiters.zoneId, row.zoneId));
     if (!subs.length) return;
     const { drinks } = await getSiteContent();
     const g = row.guest;

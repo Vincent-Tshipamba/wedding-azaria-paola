@@ -2,12 +2,19 @@ import { customType, integer, jsonb, pgTable, text, timestamp } from "drizzle-or
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
-// Waiters / waitresses: each opens /admin/service with their personal link (token) and serves the zones assigned to them.
+// A zone of the hall: a group of tables, served by one or more waiters.
+export const zones = pgTable("zones", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull(),
+});
+
+// Waiters / waitresses: each opens /admin/service with their personal link (token) and serves one zone.
 export const waiters = pgTable("waiters", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: text("name").notNull(),
   phone: text("phone"),
   token: text("token").notNull().unique(), // personal access link; regenerating it signs the old link out
+  zoneId: integer("zone_id").references(() => zones.id, { onDelete: "set null" }), // a zone can have several waiters
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -18,13 +25,6 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   p256dh: text("p256dh").notNull(),
   auth: text("auth").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-// A zone of the hall: a group of tables served by one waiter.
-export const zones = pgTable("zones", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  name: text("name").notNull(),
-  waiterId: integer("waiter_id").references(() => waiters.id, { onDelete: "set null" }),
 });
 
 export const tables = pgTable("tables", {

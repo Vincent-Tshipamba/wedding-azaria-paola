@@ -32,8 +32,8 @@ Supabase Postgres via Drizzle + postgres-js, jose (JWT cookie auth), qrcode, jsq
 - Editable public content lives in `site_content` (lib/site.ts = defaults + saved values; lib/site-shared.ts = client-safe types/helpers).
   Uploaded images: `media` table, served by `/api/media/<id>`. Drinks list is part of it (guests store the drink key).
 - Drinks: one per person — `drink` (guest) and `companionDrink` (spouse). Required to confirm the RSVP.
-- Zones & waiters: tables → zones → one waiter. Waiters sign in with their personal link (`/admin/service/acces/<token>`, role `waiter`
-  in the session JWT) and use `/admin/service`. Door entries push a notification to the zone's waiter (lib/push.ts, VAPID env vars).
+- Zones & waiters: tables → zones; a zone has one or more waiters, a waiter serves one zone (`waiters.zoneId`). Waiters sign in with their personal link (`/admin/service/acces/<token>`, role `waiter`
+  in the session JWT) and use `/admin/service`. Door entries push a notification to the zone's waiters (lib/push.ts, VAPID env vars).
 
 ## Open items
 1. Personalization of the main page — DONE (Hero greeting by name + couple wording, RSVP status, link to own invitation).

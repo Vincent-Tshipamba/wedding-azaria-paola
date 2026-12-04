@@ -128,7 +128,10 @@ export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) 
                 <div>
                     <p className="text-xs uppercase tracking-[0.35em] text-gold">Service</p>
                     <h1 className="font-script text-5xl leading-tight text-gold-soft">{board.waiter.name}</h1>
-                    <p className="text-sm text-cream/60">{board.zones.map((z) => z.name).join(" · ") || "Aucune zone assignée"}</p>
+                    <p className="text-sm text-cream/60">
+                        {board.zones.map((z) => z.name).join(" · ") || "Aucune zone assignée"}
+                        {board.team.length > 0 && ` · avec ${board.team.join(", ")}`}
+                    </p>
                 </div>
                 <button onClick={enableAlerts} className={alerts ? btnGhost : btnGold}>
                     {alerts ? <BellRing className="size-4" /> : <Bell className="size-4" />}

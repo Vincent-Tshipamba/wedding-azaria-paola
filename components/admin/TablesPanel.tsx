@@ -5,7 +5,7 @@ import { Check, Copy, Eye, MessageCircle, Pencil, Plus, RefreshCw, Trash2, UserP
 import type { Guest, TableRow, Waiter, Zone } from "@/db/schema";
 import { deleteTable, saveTable } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
-import { deleteWaiter, deleteZone, regenerateWaiterLink, saveWaiter, saveZone } from "@/lib/zone-actions";
+import { assignWaiter, deleteWaiter, deleteZone, regenerateWaiterLink, saveWaiter, saveZone } from "@/lib/zone-actions";
 
 type Res = { ok: true } | { ok: false; error: string };
 const Label = ({ text, children }: { text: string; children: React.ReactNode }) => (
@@ -13,7 +13,7 @@ const Label = ({ text, children }: { text: string; children: React.ReactNode }) 
 );
 const seatsOf = (gs: Guest[]) => gs.filter((g) => g.status !== "declined").reduce((a, g) => a + g.seats, 0);
 
-/** Waiters, zones (one waiter each) and the tables of each zone. */
+/** Waiters (one zone each), zones (one or more waiters each) and the tables of each zone. */
 export function TablesPanel({ guests, tables, zones, waiters }: { guests: Guest[]; tables: TableRow[]; zones: Zone[]; waiters: Waiter[] }) {
     const orphans = tables.filter((t) => !zones.some((z) => z.id === t.zoneId));
     return (
@@ -23,11 +23,11 @@ export function TablesPanel({ guests, tables, zones, waiters }: { guests: Guest[
                 <div>
                     <h2 className="font-serif text-3xl text-gold-soft">Zones &amp; tables</h2>
                     <p className="mt-1 max-w-2xl text-sm text-cream/60">
-                        Chaque zone regroupe des tables et est confiée à un serveur. Quand un invité est scanné à l&apos;entrée, le serveur de la zone de sa table est prévenu
-                        et voit les boissons choisies. Une nouvelle table va dans la première zone si aucune n&apos;est choisie.
+                        Chaque zone regroupe des tables et est confiée à un ou plusieurs serveurs (un serveur ne sert qu&apos;une zone). Quand un invité est scanné à
+                        l&apos;entrée, les serveurs de la zone de sa table sont prévenus et voient les boissons choisies. Une nouvelle table va dans la première zone si aucune n&apos;est choisie.
                     </p>
                 </div>
-                <NewZone waiters={waiters} />
+                <NewZone />
                 <NewTable zones={zones} />
                 {zones.map((z) => (
                     <ZoneBlock key={z.id} zone={z} zones={zones} waiters={waiters} tables={tables.filter((t) => t.zoneId === z.id)} guests={guests} />
@@ -63,24 +63,26 @@ const accessUrl = (w: Waiter) => `${process.env.NEXT_PUBLIC_APP_URL || window.lo
 function WaitersSection({ waiters, zones }: { waiters: Waiter[]; zones: Zone[] }) {
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
+    const [zoneId, setZoneId] = useState<number | null>(null);
     const { error, pending, run } = useAction();
     return (
         <section className="space-y-4">
             <div>
                 <h2 className="font-serif text-3xl text-gold-soft">Serveurs</h2>
                 <p className="mt-1 max-w-2xl text-sm text-cream/60">
-                    Envoyez à chaque serveur son lien personnel : il ouvre son écran « Service » (tables de ses zones, arrivées, boissons) sans mot de passe.
+                    Envoyez à chaque serveur son lien personnel : il ouvre son écran « Service » (tables de sa zone, arrivées, boissons) sans mot de passe.
                     « Nouveau lien » désactive l&apos;ancien (téléphone perdu…).
                 </p>
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); run(() => saveWaiter({ name, phone }), () => { setName(""); setPhone(""); }); }} className="flex flex-wrap items-end gap-3">
+            <form onSubmit={(e) => { e.preventDefault(); run(() => saveWaiter({ name, phone, zoneId: zoneId ?? zones[0]?.id ?? null }), () => { setName(""); setPhone(""); }); }} className="flex flex-wrap items-end gap-3">
                 <Label text="Nom"><input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Mireille" className={`${field} w-48`} /></Label>
                 <Label text="Téléphone (WhatsApp)"><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+243…" className={`${field} w-44`} /></Label>
+                <Label text="Zone"><ZoneSelect value={zoneId ?? zones[0]?.id ?? null} onChange={setZoneId} zones={zones} /></Label>
                 <button disabled={pending} className={btnGold}><UserPlus className="size-4" />Ajouter un serveur</button>
                 {error && <p role="alert" className="w-full text-sm text-ember">{error}</p>}
             </form>
             <div className="grid gap-3 md:grid-cols-2">
-                {waiters.map((w) => <WaiterCard key={w.id} waiter={w} zones={zones.filter((z) => z.waiterId === w.id)} />)}
+                {waiters.map((w) => <WaiterCard key={w.id} waiter={w} zones={zones} />)}
             </div>
         </section>
     );
@@ -92,6 +94,7 @@ function WaiterCard({ waiter, zones }: { waiter: Waiter; zones: Zone[] }) {
     const [phone, setPhone] = useState(waiter.phone ?? "");
     const [copied, setCopied] = useState(false);
     const { error, pending, run } = useAction();
+    const zone = zones.find((z) => z.id === waiter.zoneId);
     const share = () => {
         const url = accessUrl(waiter);
         const text = encodeURIComponent(`Bonjour ${waiter.name}, voici votre accès au service du mariage d'Azaria & Paola : ${url}\nOuvrez-le sur votre téléphone, touchez « Activer les alertes » et gardez-le à portée de main pendant la soirée.`);
@@ -103,21 +106,25 @@ function WaiterCard({ waiter, zones }: { waiter: Waiter; zones: Zone[] }) {
                 <div className="flex flex-wrap gap-2">
                     <input value={name} onChange={(e) => setName(e.target.value)} className={`${field} w-40 flex-1`} aria-label="Nom" />
                     <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+243…" className={`${field} w-36`} aria-label="Téléphone" />
-                    <button aria-label="Enregistrer" disabled={pending} onClick={() => run(() => saveWaiter({ id: waiter.id, name, phone }), () => setEdit(false))} className={btnGold}><Check className="size-4" /></button>
+                    <button aria-label="Enregistrer" disabled={pending} onClick={() => run(() => saveWaiter({ id: waiter.id, name, phone, zoneId: waiter.zoneId }), () => setEdit(false))} className={btnGold}><Check className="size-4" /></button>
                     <button aria-label="Annuler" onClick={() => setEdit(false)} className={btnGhost}><X className="size-4" /></button>
                 </div>
             ) : (
                 <div className="flex items-start justify-between gap-2">
                     <div>
                         <p className="font-serif text-2xl text-cream">{waiter.name}</p>
-                        <p className="text-sm text-cream/60">{waiter.phone || "Pas de téléphone"} · {zones.length ? zones.map((z) => z.name).join(", ") : <span className="text-ember">aucune zone</span>}</p>
+                        <p className="text-sm text-cream/60">{waiter.phone || "Pas de téléphone"} · {zone ? zone.name : <span className="text-ember">aucune zone</span>}</p>
                     </div>
                     <div className="flex gap-1">
                         <button aria-label="Modifier" onClick={() => setEdit(true)} className={btnGhost}><Pencil className="size-4" /></button>
-                        <button aria-label="Supprimer" disabled={pending} onClick={() => confirm(`Supprimer ${waiter.name} ? Ses zones n'auront plus de serveur.`) && run(() => deleteWaiter(waiter.id))} className={btnGhost}><Trash2 className="size-4" /></button>
+                        <button aria-label="Supprimer" disabled={pending} onClick={() => confirm(`Supprimer ${waiter.name} ? Son lien ne fonctionnera plus.`) && run(() => deleteWaiter(waiter.id))} className={btnGhost}><Trash2 className="size-4" /></button>
                     </div>
                 </div>
             )}
+            <label className="flex items-center gap-2 text-xs uppercase tracking-[0.15em] text-gold">
+                Zone
+                <ZoneSelect value={waiter.zoneId} zones={zones} disabled={pending} onChange={(zoneId) => run(() => assignWaiter(waiter.id, zoneId))} />
+            </label>
             <div className="flex flex-wrap gap-2">
                 <Link href={share()} target="_blank" rel="noreferrer" className={btnGhost}><MessageCircle className="size-4" />WhatsApp</Link>
                 <button onClick={async () => { await navigator.clipboard.writeText(accessUrl(waiter)); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={btnGhost}>
@@ -133,21 +140,19 @@ function WaiterCard({ waiter, zones }: { waiter: Waiter; zones: Zone[] }) {
 
 /* ───────────── Zones ───────────── */
 
-const WaiterSelect = ({ value, onChange, waiters }: { value: number | null; onChange: (v: number | null) => void; waiters: Waiter[] }) => (
-    <select value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`${field} w-48`}>
-        <option value="">Aucun serveur</option>
-        {waiters.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+const ZoneSelect = ({ value, onChange, zones, disabled }: { value: number | null; onChange: (v: number | null) => void; zones: Zone[]; disabled?: boolean }) => (
+    <select value={value ?? ""} disabled={disabled} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`${field} w-48 normal-case tracking-normal`}>
+        <option value="">Aucune zone</option>
+        {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
     </select>
 );
 
-function NewZone({ waiters }: { waiters: Waiter[] }) {
+function NewZone() {
     const [name, setName] = useState("");
-    const [waiterId, setWaiterId] = useState<number | null>(null);
     const { error, pending, run } = useAction();
     return (
-        <form onSubmit={(e) => { e.preventDefault(); run(() => saveZone({ name, waiterId }), () => setName("")); }} className="flex flex-wrap items-end gap-3">
+        <form onSubmit={(e) => { e.preventDefault(); run(() => saveZone({ name }), () => setName("")); }} className="flex flex-wrap items-end gap-3">
             <Label text="Nouvelle zone"><input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Zone 2 — près de la scène" className={`${field} w-64`} /></Label>
-            <Label text="Serveur"><WaiterSelect value={waiterId} onChange={setWaiterId} waiters={waiters} /></Label>
             <button disabled={pending} className={btnGhost}><Plus className="size-4" />Ajouter la zone</button>
             {error && <p role="alert" className="w-full text-sm text-ember">{error}</p>}
         </form>
@@ -179,6 +184,9 @@ function ZoneBlock({ zone, zones, waiters, tables, guests }: { zone: Zone; zones
     const [edit, setEdit] = useState(false);
     const [name, setName] = useState(zone.name);
     const { error, pending, run } = useAction();
+    const team = waiters.filter((w) => w.zoneId === zone.id);
+    const others = waiters.filter((w) => w.zoneId !== zone.id);
+    const zoneName = (id: number | null) => zones.find((z) => z.id === id)?.name;
     const zoneGuests = guests.filter((g) => tables.some((t) => t.id === g.tableId));
     const expected = seatsOf(zoneGuests);
     const arrived = zoneGuests.reduce((a, g) => a + g.arrived, 0);
@@ -188,7 +196,7 @@ function ZoneBlock({ zone, zones, waiters, tables, guests }: { zone: Zone; zones
                 {edit ? (
                     <div className="flex gap-2">
                         <input value={name} onChange={(e) => setName(e.target.value)} className={`${field} w-56`} aria-label="Nom de la zone" />
-                        <button aria-label="Enregistrer" disabled={pending} onClick={() => run(() => saveZone({ id: zone.id, name, waiterId: zone.waiterId }), () => setEdit(false))} className={btnGold}><Check className="size-4" /></button>
+                        <button aria-label="Enregistrer" disabled={pending} onClick={() => run(() => saveZone({ id: zone.id, name }), () => setEdit(false))} className={btnGold}><Check className="size-4" /></button>
                         <button aria-label="Annuler" onClick={() => setEdit(false)} className={btnGhost}><X className="size-4" /></button>
                     </div>
                 ) : (
@@ -197,13 +205,29 @@ function ZoneBlock({ zone, zones, waiters, tables, guests }: { zone: Zone; zones
                     </h3>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
-                    <WaiterSelect value={zone.waiterId} waiters={waiters} onChange={(waiterId) => run(() => saveZone({ id: zone.id, name: zone.name, waiterId }))} />
+                    {others.length > 0 && (
+                        <select value="" disabled={pending} onChange={(e) => e.target.value && run(() => assignWaiter(Number(e.target.value), zone.id))} className={`${field} w-56`} aria-label="Ajouter un serveur à la zone">
+                            <option value="">+ Ajouter un serveur…</option>
+                            {others.map((w) => <option key={w.id} value={w.id}>{w.name}{w.zoneId ? ` (quitte ${zoneName(w.zoneId) ?? "sa zone"})` : ""}</option>)}
+                        </select>
+                    )}
                     <button aria-label="Renommer la zone" onClick={() => setEdit(true)} className={btnGhost}><Pencil className="size-4" /></button>
                     <button aria-label="Supprimer la zone" disabled={pending || tables.length > 0} title={tables.length ? "Déplacez d'abord ses tables" : "Supprimer la zone"}
                         onClick={() => confirm(`Supprimer ${zone.name} ?`) && run(() => deleteZone(zone.id))} className={btnGhost}><Trash2 className="size-4" /></button>
                 </div>
             </div>
-            {!zone.waiterId && <p className="text-sm text-ember">Aucun serveur : personne ne sera prévenu des arrivées de cette zone.</p>}
+            {team.length ? (
+                <ul className="flex flex-wrap gap-2">
+                    {team.map((w) => (
+                        <li key={w.id} className="flex items-center gap-1 rounded-full border border-gold/30 bg-gold/10 py-1 pl-3 pr-1 text-sm text-gold-soft">
+                            {w.name}
+                            <button aria-label={`Retirer ${w.name} de la zone`} disabled={pending} onClick={() => run(() => assignWaiter(w.id, null))} className="rounded-full p-1 text-cream/60 hover:text-cream"><X className="size-3.5" /></button>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="text-sm text-ember">Aucun serveur : personne ne sera prévenu des arrivées de cette zone.</p>
+            )}
             {error && <p role="alert" className="text-sm text-ember">{error}</p>}
             <TableGrid tables={tables} zones={zones} guests={guests} />
         </div>

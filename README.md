@@ -185,8 +185,8 @@ wedding-app/
   `tableId`, `notes`, `token` (random, in the invitation URL / QR), `invitedAt`, `arrived` (seats inside), `checkedInAt`.
 - **`guests.companionDrink`** — for a couple, the spouse's drink (`drink` is the guest's own).
 - **`tables`** — name, capacity, `zoneId`.
-- **`zones`** — name, `waiterId` (the waiter who serves it). New tables go to the first zone.
-- **`waiters`** — name, phone, `token` (personal access link to `/admin/service`; regenerating it signs the old phone out).
+- **`zones`** — name. New tables go to the first zone. A zone can have several waiters.
+- **`waiters`** — name, phone, `zoneId` (the one zone they serve), `token` (personal access link to `/admin/service`; regenerating it signs the old phone out).
 - **`push_subscriptions`** — the waiters' phones that accepted notifications.
 - **`site_content`** — editable public content, one JSON row per section (`hashtag`, `photos`, `gallery`, `story`, `texts`, `drinks`); a missing row = the default from `lib/wedding.ts` / `messages/*.json`.
 - **`media`** — images uploaded from the admin (served by `/api/media/<id>`, cached forever, unused ones deleted after an hour).
@@ -222,7 +222,7 @@ Invalid links show a friendly "Invitation not found" page.
   "Invité par" is required.
 - **Événements**: per ceremony — **date & time, venue, address (FR/EN)**, **total seats** (saving a guest that would exceed it is refused;
   the form shows seats left), **dress code (FR/EN)**. Changes show immediately on the site and on invitations already sent.
-- **Tables & zones**: waiters (personal link via WhatsApp / copy, "Nouveau lien" to revoke, "Voir son écran" preview); zones with their waiter;
+- **Tables & zones**: waiters (personal link via WhatsApp / copy, "Nouveau lien" to revoke, "Voir son écran" preview); zones with their waiters (one or more per zone, one zone per waiter);
   tables (name, capacity, zone). A table **cannot be deleted while guests are assigned** to it, a zone while it has tables; assigning beyond capacity is refused. Declined guests do not take seats.
 - **Boissons**: people per drink (one drink per person: guest + spouse) and the **list of drinks** guests choose from (FR / EN names).
 - **Site**: bride / groom / "together" / invitation photos, 3D gallery (add, remove, reorder), story steps (FR / EN, add / remove / reorder),
@@ -241,8 +241,8 @@ To prepare a device: open `/admin/scan` **once online on the production HTTPS si
 The service worker is **disabled in `npm run dev`**.
 
 ### 8.5 Waiters (`/admin/service`, French only)
-Each waiter opens their **personal link** (no password). Their screen shows their zones, tables and guests: who is there (✓ / partly / not yet),
-**each person's drink** (couple: husband's and wife's), notes, and "Tout le monde est là ✓" per table. When the door lets a guest in, the waiter of
+Each waiter opens their **personal link** (no password). Their screen shows their zone (and who else serves it), its tables and guests: who is there (✓ / partly / not yet),
+**each person's drink** (couple: husband's and wife's), notes, and "Tout le monde est là ✓" per table. When the door lets a guest in, every waiter of
 that table's zone gets a pop-up with chime and vibration (screen open, refreshed every 5 s) and a **push notification** (phone locked; needs the VAPID keys,
 "Activer les alertes" on the phone, and on iPhone the app added to the home screen). Waiters cannot open the admin or the scanner.
 
