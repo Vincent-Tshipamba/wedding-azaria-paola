@@ -1,9 +1,11 @@
 "use server";
 import { and, eq, ilike, lt, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { db } from "@/db";
 import { checkins, guests, tables, zones } from "@/db/schema";
 import { requireStaff } from "@/lib/auth";
+import { notifyArrival } from "@/lib/push";
 
 export type ScanGuest = {
   token: string;
@@ -65,6 +67,11 @@ async function totals(): Promise<Totals> {
     })
     .from(guests);
   return r;
+}
+
+/** Push the arrival to the zone's waiter once the door has its answer (never slows the scanner down). */
+function announce(guestId: number, count: number) {
+  after(() => notifyArrival(guestId, count).catch(() => { /* push is best effort */ }));
 }
 
 type Recorded =
@@ -155,6 +162,7 @@ export async function scanToken(
     };
 
   const rec = await record(g.id, 1, opId, new Date());
+  if (rec.status === "applied") announce(g.id, 1);
   revalidatePath("/admin");
   if (rec.status === "full")
     return {
@@ -192,6 +200,7 @@ export async function confirmEntry(
 
   const n = Math.min(Math.max(Math.trunc(count) || 1, 1), remaining);
   const rec = await record(g.id, n, opId, new Date());
+  if (rec.status === "applied") announce(g.id, n);
   revalidatePath("/admin");
   const row = rec.status === "applied" ? rec.row : (await byToken(token))!;
   return {
@@ -273,6 +282,8 @@ export async function syncOps(
         Number.isNaN(+at) ? new Date() : at,
       );
       if (rec.status === "full") conflicts.push(g.name); // already fully inside (e.g. scanned on another device meanwhile)
+      // entries made offline: still worth telling the waiter if they are recent
+      if (rec.status === "applied" && op.delta > 0 && Date.now() - +at < 30 * 60 * 1000) announce(g.id, op.delta);
       done.push(op.id);
     } catch {
       /* leave it in the queue: it will be retried at the next sync */

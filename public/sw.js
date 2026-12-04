@@ -1,4 +1,4 @@
-// Service worker shared by the two installable admin apps.
+// Service worker shared by the installable admin apps (admin, door scanner, waiters' service).
 // - /_next/static/* (hashed files): cache first
 // - /admin/scan page: network first, cached copy as fallback (the door scanner works offline)
 // - other /admin pages: network, and a friendly "offline" page when there is no connection
@@ -53,4 +53,30 @@ self.addEventListener("fetch", (event) => {
     if (url.pathname.startsWith("/admin")) {
         event.respondWith(fetch(req).catch(() => caches.match("/offline.html")));
     }
+});
+// Waiters' phones: an arrival at the door (sent by lib/push.ts), even when the screen is locked.
+self.addEventListener("push", (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { /* not JSON */ }
+    event.waitUntil(
+        self.registration.showNotification(data.title || "Nouvelle arrivée", {
+            body: data.body || "",
+            tag: data.tag,
+            icon: "/admin/pwa-icon/192?kind=service",
+            badge: "/admin/pwa-icon/96?kind=service",
+            vibrate: [250, 120, 250],
+            data: { url: data.url || "/admin/service" },
+        }),
+    );
+});
+
+self.addEventListener("notificationclick", (event) => {
+    event.notification.close();
+    const url = (event.notification.data && event.notification.data.url) || "/admin/service";
+    event.waitUntil(
+        self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+            const open = wins.find((w) => new URL(w.url).pathname.startsWith("/admin/service"));
+            return open ? open.focus() : self.clients.openWindow(url);
+        }),
+    );
 });

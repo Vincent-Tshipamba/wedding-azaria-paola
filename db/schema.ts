@@ -11,6 +11,15 @@ export const waiters = pgTable("waiters", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Phones of waiters that accepted push notifications (one row per phone / browser).
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  endpoint: text("endpoint").primaryKey(),
+  waiterId: integer("waiter_id").notNull().references(() => waiters.id, { onDelete: "cascade" }),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // A zone of the hall: a group of tables served by one waiter.
 export const zones = pgTable("zones", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, BellRing, CheckCircle2, Circle, CircleDot, GlassWater, WifiOff, X } from "lucide-react";
 import { btnGhost, btnGold } from "@/lib/admin-ui";
-import { getWaiterBoard, type Arrival, type Board, type BoardGuest } from "@/lib/waiter-actions";
+import { getWaiterBoard, savePushSubscription, type Arrival, type Board, type BoardGuest } from "@/lib/waiter-actions";
 import { cn } from "@/lib/utils";
 
 const POLL_MS = 5000;
@@ -41,11 +41,30 @@ async function systemNotify(a: Arrival) {
     } catch { /* not allowed on this device */ }
 }
 
+const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+function keyBytes(base64url: string) {
+    const b64 = (base64url + "=".repeat((4 - (base64url.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+    return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+/** Ask the phone for push notifications so arrivals reach the waiter even with the screen locked.
+ *  iPhone: only works once the app is added to the home screen (Share → "Sur l'écran d'accueil"). */
+async function subscribePush(): Promise<"on" | "unsupported" | "denied"> {
+    if (!VAPID || !("serviceWorker" in navigator) || !("PushManager" in window)) return "unsupported";
+    const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
+    await navigator.serviceWorker.ready;
+    if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") return "denied";
+    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID) }));
+    const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+    return (await savePushSubscription(json)).ok ? "on" : "unsupported";
+}
+
 export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) {
     const [board, setBoard] = useState(initial);
     const [offline, setOffline] = useState(false);
     const [toasts, setToasts] = useState<Arrival[]>([]);
     const [alerts, setAlerts] = useState(false);
+    const [pushState, setPushState] = useState<"on" | "unsupported" | "denied" | null>(null);
     const seen = useRef(new Set(initial.arrivals.map((a) => a.id)));
 
     const refresh = useCallback(async () => {
@@ -83,8 +102,14 @@ export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) 
 
     const enableAlerts = async () => {
         chime(); // a tap is needed before a phone lets the page play sound
-        if (typeof Notification !== "undefined" && Notification.permission === "default") await Notification.requestPermission().catch(() => "denied");
         setAlerts(true);
+        if (asId) return; // admin preview: never register the admin's phone as the waiter's
+        try {
+            setPushState(await subscribePush());
+        } catch {
+            setPushState("unsupported");
+        }
+        if (typeof Notification !== "undefined" && Notification.permission === "default") await Notification.requestPermission().catch(() => "denied");
     };
 
     const all = board.zones.flatMap((z) => z.tables.flatMap((t) => t.guests));
@@ -111,6 +136,14 @@ export function WaiterApp({ initial, asId }: { initial: Board; asId?: number }) 
                 </button>
             </header>
 
+            {pushState === "on" && <p className="mb-4 text-sm text-emerald-300">Notifications activées : vous serez prévenu·e même écran verrouillé.</p>}
+            {pushState === "denied" && <p className="mb-4 text-sm text-ember">Notifications refusées : autorisez-les dans les réglages du navigateur, ou gardez cet écran ouvert.</p>}
+            {pushState === "unsupported" && (
+                <p className="mb-4 text-sm text-gold-soft">
+                    Notifications indisponibles sur ce téléphone : gardez cet écran ouvert (son et vibration à chaque arrivée).
+                    Sur iPhone, ajoutez d&apos;abord l&apos;app à l&apos;écran d&apos;accueil (Partager → « Sur l&apos;écran d&apos;accueil »).
+                </p>
+            )}
             {offline && <p className="mb-4 flex items-center gap-2 rounded-lg bg-ember/15 px-3 py-2 text-sm text-ember"><WifiOff className="size-4" />Pas de connexion, nouvelle tentative…</p>}
 
             <div className="mb-6 grid grid-cols-3 gap-3 text-center">

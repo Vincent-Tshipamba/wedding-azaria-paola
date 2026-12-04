@@ -1,7 +1,8 @@
 "use server";
 import { and, desc, eq, gt, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { checkins, guests, tables, zones } from "@/db/schema";
+import { checkins, guests, pushSubscriptions, tables, zones } from "@/db/schema";
+import { getSession } from "@/lib/auth";
 import { getSiteContent } from "@/lib/site";
 import { drinksSummary, type Companion } from "@/lib/site-shared";
 import { resolveWaiter } from "@/lib/waiter-session";
@@ -64,4 +65,20 @@ export async function getWaiterBoard(asId?: number): Promise<Board | null> {
         })),
         arrivals,
     };
+}
+
+/** This phone accepted push notifications: remember it for the signed-in waiter (not for the admin's preview). */
+export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }): Promise<{ ok: boolean }> {
+    const s = await getSession();
+    if (s?.role !== "waiter") return { ok: false };
+    const w = await resolveWaiter();
+    const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint.slice(0, 1000) : "";
+    const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh.slice(0, 200) : "";
+    const auth = typeof sub?.keys?.auth === "string" ? sub.keys.auth.slice(0, 100) : "";
+    if (!w || !endpoint.startsWith("https://") || !p256dh || !auth) return { ok: false };
+    await db
+        .insert(pushSubscriptions)
+        .values({ endpoint, waiterId: w.id, p256dh, auth })
+        .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: { waiterId: w.id, p256dh, auth } });
+    return { ok: true };
 }
