@@ -1,7 +1,10 @@
 {
     "meta": {
         "title": "Azaria & Paola — Notre mariage",
-        "description": "Rejoignez-nous pour célébrer le mariage de Azaria Mbiye et Paola Odimba."
+        "description": "Rejoignez-nous pour célébrer le mariage d'Azaria Mbiye et Paola Odimba.",
+        "invitationTitle": "{name}, vous êtes invité·e au mariage d'Azaria & Paola",
+        "invitationDescription": "Votre invitation personnelle : ouvrez-la pour découvrir les dates et les lieux, et confirmer votre présence.",
+        "imageAlt": "Azaria et Paola"
     },
     "nav": {
         "home": "Accueil",

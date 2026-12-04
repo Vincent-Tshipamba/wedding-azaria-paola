@@ -5,6 +5,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Cormorant_Garamond, Great_Vibes, Inter } from "next/font/google";
 import { routing } from "@/src/i18n/routing";
 import { getSiteContent, siteVersion } from "@/lib/site";
+import { OG_LOCALE, ogPhoto, siteUrl } from "@/lib/og";
 import { LiveContent } from "@/components/LiveContent";
 import "../globals.css";
 import SplashCursor from "@/components/SplashCursor";
@@ -17,35 +18,28 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const url = `${baseUrl}/${locale}`;
-  const image = (await getSiteContent()).photos.together || "/couple/together.jpeg";
+  const lang = locale === "en" ? "en" : "fr";
+  const url = `${siteUrl()}/${lang}`;
+  const { photos } = await getSiteContent();
+  const images = ogPhoto("together", photos.together, t("imageAlt"));
 
+  // Link previews (WhatsApp, Facebook, X…): title, description and a 1200×630 photo. The invitation page overrides them.
   return {
-    metadataBase: new URL(baseUrl),
+    metadataBase: new URL(siteUrl()),
     title: t("title"),
     description: t("description"),
-    alternates: { canonical: url },
+    alternates: { canonical: url, languages: { fr: "/fr", en: "/en" } },
     openGraph: {
       type: "website",
-      locale,
+      locale: OG_LOCALE[lang],
+      alternateLocale: OG_LOCALE[lang === "fr" ? "en" : "fr"],
       url,
-      title: t("title"),
-      description: t("description"),
       siteName: "Azaria & Paola",
-      images: [
-        {
-          url: image,
-          alt: locale === "fr" ? "Azaria et Paola ensemble" : "Azaria and Paola together",
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
       title: t("title"),
       description: t("description"),
-      images: [image],
+      images,
     },
+    twitter: { card: "summary_large_image", title: t("title"), description: t("description"), images },
   };
 }
 

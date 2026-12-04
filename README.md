@@ -187,6 +187,18 @@ git switch dev
 - Site icons: `app/favicon.ico` and `app/icon.png` (circle alone), `app/apple-icon.png` (iPhone home screen).
 - Avatar for GitHub, Vercel, WhatsApp…: `brand/avatar-1024.png`, `brand/avatar-512.png`.
 
+### 6.7 Link previews (WhatsApp, Facebook, X…)
+| Link | Title | Image |
+|---|---|---|
+| Site `/fr`, `/en` | "Azaria & Paola — Notre mariage" / "Our Wedding" + description | the "together" photo |
+| Invitation | "*Name*, vous êtes invité·e au mariage d'Azaria & Paola" (in the guest's language) + description | the invitation photo |
+| Waiter link, admin, door | the app's name + what it is for | the app's icon |
+
+- Photos are cropped to **1200×630** and compressed to about 100 KB by `/api/og` (`lib/og.ts`), so WhatsApp shows them.
+  The image address changes with the photo, so a new photo in Admin → Site gives new previews.
+- Absolute addresses come from `NEXT_PUBLIC_APP_URL`: it must be the real domain in production.
+- Apps cache previews: to check a link, use a link not shared before, or Facebook's Sharing Debugger.
+
 ---
 
 ## 7. Data model (`db/schema.ts`)
@@ -232,7 +244,8 @@ Ceremonies (fixed ids): `customary` (24 Jan 2027), `civil`, `talk` (wedding talk
 │   └── api/
 │       ├── visit/[token]/       recognises a guest, then opens the site
 │       ├── media/               image upload (admin) and serving
-│       └── site-version/        fingerprint polled for live updates
+│       ├── site-version/        fingerprint polled for live updates
+│       └── og/                  1200×630 link-preview image
 ├── components/
 │   ├── Hero, Navbar, Sections, Countdown, LangSwitch, LiveContent, …   public site
 │   ├── BlurText, FadeContent, StarBorder, SplashCursor, SpotlightCard, DomeGallery   Reactbits
