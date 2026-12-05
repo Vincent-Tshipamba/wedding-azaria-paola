@@ -50,8 +50,7 @@ Example: `guests.dietNote` (text, optional).
 1. `db/schema.ts`: `dietNote: text("diet_note"),`. The `Guest` type picks it up by itself.
 2. Optional column, or one with a `.default()`: nothing else is needed. A **required** column without a default on a table that has rows:
    add it as optional first, fill it with SQL, then make it required.
-3. `npm run db:push` and check what it says it will do. If it crashes on a Postgres 17 database (`reading 'replace'`), run the equivalent
-   SQL in the Supabase SQL Editor instead, e.g. `alter table guests add column if not exists diet_note text;`.
+3. `npm run db:push` and check what it says it will do.
 4. Use it (next recipe), test, commit.
 5. At release: `npm run db:push:prod` **after** the merge into `master`, together with any SQL from step 2, run in production too.
 
@@ -204,7 +203,9 @@ npm outdated
 npm install <package>@latest          # one at a time, then lint + build + a quick test
 ```
 
-- **Next.js**: read `node_modules/next/dist/docs/` for the new version (see `AGENTS.md`). Keep `next` and `eslint-config-next` on the
+- **Next.js**: read `node_modules/next/dist/docs/` for the new version (see `AGENTS.md`). ⚠ **Next 17** is announced to turn on
+  `cacheComponents` and `partialPrefetching` for every app and remove both options: moving to it is a migration, not an update
+  (see [decision D3](decisions.md)). Stay on 16.x until it's planned. Keep `next` and `eslint-config-next` on the
   same version. After a major version, check `proxy.ts`, `cacheComponents` and the `params` / `cookies()` APIs.
 - **next-intl**: re-test the language switch, the `/` → `/fr` redirect and an admin page (it must not load next-intl).
 - **drizzle-orm / drizzle-kit**: update them together; run `npm run db:push` to check it proposes no change.

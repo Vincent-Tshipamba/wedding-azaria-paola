@@ -2,17 +2,17 @@
 // npm run db:check -- --prod  → the production database (.env.prod)
 import nextEnv from "@next/env";
 import postgres from "postgres";
-import { isProdUrl, masked, PROD_FILE, prodEnv } from "../db/env-guard.mjs";
+import { isProdUrl, masked, PROD_FILE, prodEnv, toolsUrl } from "../db/env-guard.mjs";
 
 const prod = process.argv.includes("--prod");
 let url;
 if (prod) {
     const env = prodEnv();
-    url = env?.DIRECT_URL || env?.DATABASE_URL;
+    url = toolsUrl(env?.DIRECT_URL || env?.DATABASE_URL);
     if (!url) throw new Error(`${PROD_FILE} is missing or empty`);
 } else {
     nextEnv.loadEnvConfig(process.cwd());
-    url = process.env.DIRECT_URL || process.env.DATABASE_URL;
+    url = toolsUrl(process.env.DIRECT_URL || process.env.DATABASE_URL);
 }
 console.log(`${prod ? "PRODUCTION" : "Development"} database:`, masked(url));
 if (!prod && isProdUrl(url)) console.warn("⚠️  .env.local points to the PRODUCTION database!");

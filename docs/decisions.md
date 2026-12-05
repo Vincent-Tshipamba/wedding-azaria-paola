@@ -16,9 +16,13 @@ Each entry: the decision, the reason, and what breaks if it's changed.
 Next 16 needs to know the values of the `locale` root parameter.
 *If removed:* "A required root parameter (locale) was not provided".
 
-**D3. `cacheComponents: false`, no `partialPrefetching`.**
-Every page depends on cookies (guest, staff session) and on data the admin changes live. The project doesn't use the `"use cache"` model.
+**D3. `cacheComponents: false`, `partialPrefetching: false`.**
+This is Next 16's default, stable rendering model, fine for production. Every page depends on cookies (guest, staff session) and on data the
+admin changes live, so it is rendered per request anyway. Cache Components would only add a prerendered shell around content that is
+personal everywhere, plus `"use cache"` work, and Partial Prefetching requires it.
 *If changed:* build errors about uncached data during prerendering, or `partialPrefetching requires cacheComponents`.
+*Later:* Next's docs announce that both will be on for every app in the next major version (17), with the options removed. Upgrading to
+Next 17 therefore means migrating to Cache Components (`node_modules/next/dist/docs/01-app/02-guides/migrating-to-cache-components.md`).
 
 **D4. The admin, scanner and waiter screen are outside `[locale]` and outside next-intl, with their own root layout.**
 They are French only and must work without the middleware (offline scanner, installed apps, simpler URLs). `proxy.ts` excludes `/admin`.

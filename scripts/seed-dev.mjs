@@ -3,10 +3,10 @@
 import { randomBytes } from "node:crypto";
 import nextEnv from "@next/env";
 import postgres from "postgres";
-import { masked, refuseProd } from "../db/env-guard.mjs";
+import { masked, refuseProd, toolsUrl } from "../db/env-guard.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
-const url = process.env.DIRECT_URL || process.env.DATABASE_URL;
+const url = toolsUrl(process.env.DIRECT_URL || process.env.DATABASE_URL);
 refuseProd(url, "npm run db:seed");
 const app = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 const token = () => randomBytes(9).toString("base64url");

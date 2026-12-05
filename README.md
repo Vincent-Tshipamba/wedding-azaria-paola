@@ -302,7 +302,7 @@ Bios, story, venues (except the Kingdom Hall) and times are **sample content** u
 |---|---|
 | `Failed query: select … from "guests"` | Wrong connection string (the `https://…supabase.co` URL) or tables missing: use the pooler `postgresql://…` strings, then `npm run db:push`. |
 | `db:push` doesn't create tables | `DIRECT_URL` must be the **Session pooler** string (5432). |
-| `db:push` crashes: `Cannot read properties of undefined (reading 'replace')` | drizzle-kit 0.31 can't read **Postgres 17** databases (new Supabase projects). Apply the schema change with SQL in the SQL Editor instead (see [docs/how-to.md](docs/how-to.md#add-a-column-to-a-table)). |
+| `db:push` crashes: `Cannot read properties of undefined (reading 'replace')` | `DIRECT_URL` is the **transaction pooler** (port 6543): drizzle-kit's parallel queries get each other's answers. The database tools now switch a Supabase pooler URL to 5432 by themselves (`toolsUrl()` in `db/env-guard.mjs`) and print a note; put the **Session pooler** string (5432) in `DIRECT_URL` to silence it. |
 | `… points to the PRODUCTION database` | `.env.local` has the production strings: put the development ones there (or `ALLOW_PROD_DB=1` on purpose). |
 | `AUTH_SECRET must be set` | `.env.local` missing, or the dev server wasn't restarted. |
 | `No intl context found` in the admin | An admin file imports `next-intl` or `@/i18n/navigation`: the admin must not use next-intl. |

@@ -179,9 +179,8 @@ Rules the code relies on. Keep them true when you change anything.
 
 ## Changing the schema
 
-1. Edit `db/schema.ts`.
-   ⚠ drizzle-kit 0.31 crashes on **Postgres 17** databases (`reading 'replace'`). New Supabase projects run Postgres 17. If `db:push` crashes,
-   write the same change in SQL and run it in the SQL Editor (development, then production at release). The schema file stays the reference.
+1. Edit `db/schema.ts`. (The database tools must use a **session** connection: `toolsUrl()` in `db/env-guard.mjs` switches a Supabase
+   transaction-pooler URL, port 6543, to 5432. Through 6543, drizzle-kit crashes with `reading 'replace'`.)
 2. If existing rows need a value, or a column changes type, write the SQL **before** pushing, and run it in development, then in production
    at release (see [How-to](how-to.md#add-a-column-to-a-table)).
 3. `npm run db:push` (development). Check the app.

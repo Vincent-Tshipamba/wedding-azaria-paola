@@ -41,3 +41,20 @@ export function refuseProd(url, what) {
 
 /** Password hidden, for logs. */
 export const masked = (url) => url?.replace(/^([a-z]+:\/\/[^:/@]+):.*@/i, "$1:****@"); // up to the LAST "@": passwords may contain one
+
+/** The URL for the database tools (drizzle-kit, scripts). They need a SESSION connection: through Supabase's transaction
+ *  pooler (port 6543) the answers of parallel queries get mixed up, and drizzle-kit crashes ("reading 'replace'").
+ *  A Supabase pooler URL on 6543 is switched to 5432 (same host and password, session mode). */
+export function toolsUrl(url) {
+    try {
+        const u = new URL(url);
+        if (u.hostname.endsWith(".pooler.supabase.com") && u.port === "6543") {
+            u.port = "5432";
+            console.log("Note: DIRECT_URL uses the transaction pooler (6543); the session pooler (5432) is used instead. Put the 5432 string in DIRECT_URL.");
+            return u.toString();
+        }
+    } catch {
+        /* not a URL: let the tool report it */
+    }
+    return url;
+}
