@@ -4,7 +4,9 @@
         "description": "Join us in celebrating the wedding of Azaria Mbiye and Paola Odimba.",
         "invitationTitle": "{name}, you are invited to Azaria & Paola's wedding",
         "invitationDescription": "Your personal invitation: open it to see the dates and places, and confirm your attendance.",
-        "imageAlt": "Azaria and Paola"
+        "imageAlt": "Azaria and Paola",
+        "privateTitle": "Private wedding website",
+        "privateDescription": "For invited guests only: open the link from your personal invitation."
     },
     "nav": {
         "home": "Home",
@@ -147,5 +149,15 @@
         "download": "Download my QR code",
         "addr": "Address",
         "drinkMissing": "Please tell us which drink you would like"
+    },
+    "private": {
+        "kicker": "Private website",
+        "title": "By invitation only",
+        "text": "This website is for invited guests only. To see it, open the link that came with your personal invitation."
+    },
+    "credit": {
+        "question": "Would you like a website like this for your wedding?",
+        "call": "Call:",
+        "whatsapp": "WhatsApp:"
     }
 }

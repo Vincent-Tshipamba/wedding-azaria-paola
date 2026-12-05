@@ -1,9 +1,9 @@
+import "server-only";
+
 // DEFAULT content of the public site: what it shows before anything is saved in the admin.
 // The live values come from the database: ceremonies → event_settings (lib/events.ts), photos, gallery, story,
-// texts → site_content (lib/site.ts). The ceremony ids below are fixed: the whole app refers to them.
-
-/** What someone who did NOT come through an invitation link sees: "none" = no dates or ceremonies, "all" = everything. */
-export const UNKNOWN_VISITOR_SEES = "none" as "none" | "all";
+// texts → site_content (lib/site.ts). The ceremony ids are fixed (lib/ceremonies.ts).
+// Server only: the couple's details must never end up in the JavaScript sent to browsers.
 
 export const wedding = {
   hashtag: "#AzariaEtPaola",
@@ -13,13 +13,13 @@ export const wedding = {
       firstName: "Paola",
       lastName: "Odimba",
       bio: "TODO: a few warm lines about Paola.",
-      photo: "/couple/paola2.jpeg",
+      photo: "/api/photo/couple/paola2.jpeg",
     },
     groom: {
       firstName: "Azaria",
       lastName: "Mbiye",
       bio: "TODO: a few warm lines about Azaria.",
-      photo: "/couple/azaria.jpeg", // e.g. "/couple/Azaria.jpg"
+      photo: "/api/photo/couple/azaria.jpeg", // files in photos/: private, served by /api/photo (lib/photos.ts)
     },
   },
   story: [
@@ -66,55 +66,55 @@ export const wedding = {
     },
   ],
   storyIds: ["meeting", "love", "proposal", "forever"],
-  couplePhoto: "/couple/together.jpeg",
+  couplePhoto: "/api/photo/couple/together.jpeg",
   gallery: [
     {
-      src: "/gallery/1.jpeg",
+      src: "/api/photo/gallery/1.jpeg",
       alt: "Azaria and Paola, photo 1",
     },
     {
-      src: "/gallery/2.jpeg",
+      src: "/api/photo/gallery/2.jpeg",
       alt: "Azaria and Paola, photo 2",
     },
     {
-      src: "/gallery/3.jpeg",
+      src: "/api/photo/gallery/3.jpeg",
       alt: "Azaria and Paola, photo 3",
     },
     {
-      src: "/gallery/4.jpeg",
+      src: "/api/photo/gallery/4.jpeg",
       alt: "Azaria and Paola, photo 4",
     },
     {
-      src: "/gallery/5.jpeg",
+      src: "/api/photo/gallery/5.jpeg",
       alt: "Azaria and Paola, photo 5",
     },
     {
-      src: "/gallery/6.jpeg",
+      src: "/api/photo/gallery/6.jpeg",
       alt: "Azaria and Paola, photo 6",
     },
     {
-      src: "/gallery/7.jpeg",
+      src: "/api/photo/gallery/7.jpeg",
       alt: "Azaria and Paola, photo 7",
     },
     {
-      src: "/gallery/8.jpeg",
+      src: "/api/photo/gallery/8.jpeg",
       alt: "Azaria and Paola, photo 8",
     },
     {
-      src: "/gallery/9.jpeg",
+      src: "/api/photo/gallery/9.jpeg",
       alt: "Azaria and Paola, photo 9",
     },
     {
-      src: "/gallery/10.jpeg",
+      src: "/api/photo/gallery/10.jpeg",
       alt: "Azaria and Paola, photo 10",
     },
     {
-      src: "/gallery/11.jpeg",
+      src: "/api/photo/gallery/11.jpeg",
       alt: "Azaria and Paola, photo 11",
     },
     {
-      src: "/gallery/12.jpeg",
+      src: "/api/photo/gallery/12.jpeg",
       alt: "Azaria and Paola, photo 12",
     },
-  ] as { src: string; alt: string }[], // e.g. [{ src: "/gallery/1.jpg", alt: "Azaria and Paola, photo 1" }]
+  ] as { src: string; alt: string }[], // e.g. [{ src: "/api/photo/gallery/1.jpg", alt: "Azaria and Paola, photo 1" }]
 };

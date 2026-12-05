@@ -4,9 +4,8 @@ import Image from 'next/image';
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import { useGesture } from '@use-gesture/react';
 import './DomeGallery.css';
-import { wedding } from '@/lib/wedding';
 
-const DEFAULT_IMAGES = wedding.gallery;
+const DEFAULT_IMAGES = []; // the photos always come from the page (they are private: see lib/photos.ts)
 
 const DEFAULTS = {
   maxVerticalRotationDeg: 5,

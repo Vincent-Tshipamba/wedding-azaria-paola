@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { media, siteContent } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import type { Result } from "@/lib/admin-actions";
+import { normalizePhotoSrc } from "@/lib/photos";
 import { getSiteContent } from "@/lib/site";
 import type { DrinkOption, GalleryImage, Localized, SiteContent, SiteKey, StoryStep } from "@/lib/site-shared";
 
@@ -14,9 +15,9 @@ const loc = (v: unknown, max: number): Localized => {
     const o = (v ?? {}) as Record<string, unknown>;
     return { fr: str(o.fr, max), en: str(o.en, max) };
 };
-/** An image of the site itself (/couple/…, /gallery/…) or one uploaded in the admin (/api/media/…). */
+/** A photo of the site: a default one (/api/photo/…) or one uploaded in the admin (/api/media/…). */
 const src = (v: unknown) => {
-    const s = str(v, 300);
+    const s = normalizePhotoSrc(str(v, 300));
     return s.startsWith("/") && !s.startsWith("//") && !s.includes("..") ? s : "";
 };
 

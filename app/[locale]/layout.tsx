@@ -4,8 +4,11 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Cormorant_Garamond, Great_Vibes, Inter } from "next/font/google";
 import { routing } from "@/i18n/routing";
-import { getSiteContent, siteVersion } from "@/lib/site";
-import { OG_LOCALE, ogPhoto, siteUrl } from "@/lib/og";
+import { siteVersion } from "@/lib/site";
+import { monogramImage, OG_LOCALE, siteUrl } from "@/lib/og";
+import { isAdmin } from "@/lib/auth";
+import { currentGuest } from "@/lib/guest-session";
+import { pickMessages } from "@/lib/messages";
 import { LiveContent } from "@/components/LiveContent";
 import "../globals.css";
 import SplashCursor from "@/components/SplashCursor";
@@ -20,26 +23,28 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = await getTranslations({ locale, namespace: "meta" });
   const lang = locale === "en" ? "en" : "fr";
   const url = `${siteUrl()}/${lang}`;
-  const { photos } = await getSiteContent();
-  const images = ogPhoto("together", photos.together, t("imageAlt"));
-
-  // Link previews (WhatsApp, Facebook, X…): title, description and a 1200×630 photo. The invitation page overrides them.
+  // The couple's names only for a recognised guest or the admin. Link previews are fetched by WhatsApp, Facebook…
+  // without any cookie: they always get the neutral title and the monogram. The invitation page has its own preview.
+  const known = !!(await currentGuest()) || (await isAdmin());
+  const title = known ? t("title") : t("privateTitle");
+  const description = known ? t("description") : t("privateDescription");
+  const images = monogramImage(title);
   return {
     metadataBase: new URL(siteUrl()),
-    title: t("title"),
-    description: t("description"),
+    title,
+    description,
+    robots: { index: false, follow: false }, // private site: never in search engines
     alternates: { canonical: url, languages: { fr: "/fr", en: "/en" } },
     openGraph: {
       type: "website",
       locale: OG_LOCALE[lang],
       alternateLocale: OG_LOCALE[lang === "fr" ? "en" : "fr"],
       url,
-      siteName: "Azaria & Paola",
-      title: t("title"),
-      description: t("description"),
+      title,
+      description,
       images,
     },
-    twitter: { card: "summary_large_image", title: t("title"), description: t("description"), images },
+    twitter: { card: "summary", title, description, images },
   };
 }
 
@@ -54,7 +59,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} className={`${cormorant.variable} ${vibes.variable} ${inter.variable}`}>
       <body className="antialiased">
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        {/* Only the navigation texts go to every browser; pages that need more add their own provider (invitation). */}
+        <NextIntlClientProvider locale={locale} messages={pickMessages(messages, ["nav"])}>
           {/* <StarField /> */}
           <SplashCursor />
           {children}

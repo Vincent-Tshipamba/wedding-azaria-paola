@@ -1,21 +1,27 @@
+import { eq } from "drizzle-orm";
 import sharp from "sharp";
-import { getSiteContent } from "@/lib/site";
-import type { SitePhotos } from "@/lib/site-shared";
+import { db } from "@/db";
+import { guests } from "@/db/schema";
 import { OG_SIZE } from "@/lib/og";
+import { loadPhoto } from "@/lib/photos";
+import { getSiteContent } from "@/lib/site";
 
-// Link-preview image: a site photo (Admin → Site) cropped to 1200×630, as a JPEG of about 100 KB
-// (WhatsApp skips large images). /api/og?img=together|invitation|groom|bride&v=<version>
-const KEYS = ["together", "invitation", "groom", "bride"] as const satisfies readonly (keyof SitePhotos)[];
-
+// Link-preview image of a personal invitation: the invitation photo (Admin → Site) cropped to 1200×630, as a JPEG of
+// about 100 KB (WhatsApp skips large images). /api/og?t=<invitation token>&v=<version>
+// Only the holder of an invitation link gets the photo: the public site's preview is the monogram (see lib/og.ts).
+// Cached by URL: the URL contains the invitation token, which is the secret anyway.
 export async function GET(req: Request) {
-    const asked = new URL(req.url).searchParams.get("img");
-    const key = KEYS.find((k) => k === asked) ?? "together";
+    const token = (new URL(req.url).searchParams.get("t") ?? "").slice(0, 64);
+    const fallback = () => Response.redirect(new URL("/admin/pwa-icon/1024?kind=app", req.url), 302); // the monogram rather than no image
+    if (!token) return fallback();
+    const [g] = await db.select({ id: guests.id }).from(guests).where(eq(guests.token, token)).limit(1);
+    if (!g) return fallback();
+
     const { photos } = await getSiteContent();
+    const photo = await loadPhoto(photos.invitation || photos.together);
+    if (!photo) return fallback();
     try {
-        // public/ files aren't inside the server function on Vercel: fetch the photo like a browser would
-        const res = await fetch(new URL(photos[key] || photos.together, req.url));
-        if (!res.ok) throw new Error(`photo ${res.status}`);
-        const jpeg = await sharp(Buffer.from(await res.arrayBuffer()))
+        const jpeg = await sharp(photo.data)
             .rotate() // respect the phone's orientation
             .resize({ ...OG_SIZE, fit: "cover", position: sharp.strategy.attention }) // keeps the faces in frame
             .jpeg({ quality: 80, mozjpeg: true })
@@ -24,6 +30,6 @@ export async function GET(req: Request) {
             headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable" },
         });
     } catch {
-        return Response.redirect(new URL("/admin/pwa-icon/1024?kind=app", req.url), 302); // the monogram rather than no image
+        return fallback();
     }
 }

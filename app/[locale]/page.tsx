@@ -1,4 +1,6 @@
 import { Hero } from "@/components/Hero";
+import { PrivateWelcome } from "@/components/PrivateWelcome";
+import { isAdmin } from "@/lib/auth";
 import { Navbar } from "@/components/Navbar";
 import { Couple, Story, Events, Gallery, Footer, Marquee, Together } from "@/components/Sections";
 import { getVisibleEvents, nextEventDate } from "@/lib/events";
@@ -8,8 +10,10 @@ import { pick } from "@/lib/site-shared";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const events = await getVisibleEvents(locale); // only the ceremonies this visitor is invited to
   const guest = await currentGuest(); // null = not recognised (or the admin)
+  // The site is private: a visitor who didn't come through an invitation sees no names, photos or dates.
+  if (!guest && !(await isAdmin())) return <PrivateWelcome />;
+  const events = await getVisibleEvents(locale); // only the ceremonies this visitor is invited to
   const site = await getSiteContent(); // photos, texts, gallery… edited in Admin → Site
   const first = events[0]?.date;
   const last = events[events.length - 1]?.date;

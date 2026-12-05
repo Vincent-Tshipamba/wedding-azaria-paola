@@ -45,3 +45,9 @@ export const DRINK_LABELS: Record<string, { fr: string; en: string }> = {
 // Stored value stays "azarias" (existing rows); only the label shows the correct name.
 export const INVITERS = ["paola", "azarias"] as const;
 export const INVITER_LABELS: Record<(typeof INVITERS)[number], string> = { paola: "Paola", azarias: "Azaria" };
+
+// The developer's contact, in the footer of the public site (for guests who would like the same system for their wedding).
+export const DEVELOPER_CONTACT = {
+  call: { number: "+243826869063", label: "+243 826 869 063" }, // normal calls
+  whatsapp: { number: "212784142146", label: "+212 784 142 146" }, // WhatsApp (wa.me link: digits only)
+};

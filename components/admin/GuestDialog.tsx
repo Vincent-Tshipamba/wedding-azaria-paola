@@ -6,7 +6,7 @@ import { saveGuest, type GuestInput } from "@/lib/admin-actions";
 import { btnGhost, btnGold, field } from "@/lib/admin-ui";
 import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS } from "@/lib/config";
 import { ROLE_LABELS_FR, drinkName, drinkRoles, type DrinkOption } from "@/lib/site-shared";
-import { wedding } from "@/lib/wedding";
+import { CEREMONY_IDS } from "@/lib/ceremonies";
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <label className="block space-y-1.5 text-xs uppercase tracking-[0.15em] text-gold">{label}{children}</label>
@@ -18,7 +18,7 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings, dr
         companion: guest?.companion ?? "none",
         invitedBy: guest?.invitedBy ?? "",
         locale: guest?.locale ?? "fr", status: guest?.status ?? "pending", drink: guest?.drink ?? "", companionDrink: guest?.companionDrink ?? "", tableId: guest?.tableId ?? null,
-        events: guest?.events ?? wedding.events.map((e) => e.id), notes: guest?.notes ?? "",
+        events: guest?.events ?? [...CEREMONY_IDS], notes: guest?.notes ?? "",
     });
     const [error, setError] = useState("");
     const [pending, start] = useTransition();
@@ -92,7 +92,7 @@ export function GuestDialog({ guest, open, onClose, tables, guests, settings, dr
                     <fieldset className="space-y-2">
                         <legend className="text-xs uppercase tracking-[0.15em] text-gold">Invité à</legend>
                         <div className="grid gap-2 sm:grid-cols-2">
-                            {wedding.events.map((e) => {
+                            {CEREMONY_IDS.map((id) => ({ id })).map((e) => {
                                 const left = eventLeft(e.id);
                                 return (
                                     <label key={e.id} className="flex items-center gap-2 text-sm">

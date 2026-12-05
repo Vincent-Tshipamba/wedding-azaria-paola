@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { cache } from "react";
-import { getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
@@ -11,7 +12,10 @@ import { InvitationExperience } from "@/components/invitation/InvitationExperien
 import { getEvents } from "@/lib/events";
 import { getSiteContent } from "@/lib/site";
 import { pick } from "@/lib/site-shared";
-import { OG_LOCALE, ogPhoto } from "@/lib/og";
+import { invitationImage, OG_LOCALE } from "@/lib/og";
+import { withToken } from "@/lib/photos";
+import { pickMessages } from "@/lib/messages";
+import { wedding } from "@/lib/wedding";
 
 const guestByToken = cache(async (token: string) => (await db.select().from(guests).where(eq(guests.token, token.slice(0, 64))).limit(1))[0]);
 
@@ -25,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     if (!guest) return { robots };
     const title = t("invitationTitle", { name: guest.name });
     const description = t("invitationDescription");
-    const images = ogPhoto("invitation", photos.invitation, t("imageAlt"));
+    const images = invitationImage(token, photos.invitation, t("imageAlt"));
     return {
         title,
         description,
@@ -51,10 +55,16 @@ export default async function InvitationPage({ params }: { params: Promise<{ loc
         .map((e) => ({ id: e.id, date: e.date, venue: e.venue || null, address: e.address || null, dressCode: e.dressCode }));
 
     const site = await getSiteContent();
+    // Only the texts this page needs go to the browser (the layout sends the bare minimum to everyone).
+    const messages = pickMessages(await getMessages({ locale }), ["nav", "hero", "invitation", "events"]);
     return (
-        <InvitationExperience
-            data={{ token, qr, name: guest.name, seats: guest.seats, companion: guest.companion, status: guest.status, drink: guest.drink, companionDrink: guest.companionDrink, tableName: table?.name ?? null, events,
-                photo: site.photos.invitation, caption: pick(site.texts.invitationCaption, locale), drinks: site.drinks }}
-        />
+        <NextIntlClientProvider locale={locale} messages={messages}>
+            <InvitationExperience
+                data={{ token, qr, name: guest.name, seats: guest.seats, companion: guest.companion, status: guest.status, drink: guest.drink, companionDrink: guest.companionDrink, tableName: table?.name ?? null, events,
+                    // the photo carries the token: this page is opened before the guest has the site's cookie
+                    photo: withToken(site.photos.invitation, token), caption: pick(site.texts.invitationCaption, locale), drinks: site.drinks,
+                    couple: { groom: wedding.couple.groom.firstName, bride: wedding.couple.bride.firstName }, fallbackDate: wedding.events[0].date }}
+            />
+        </NextIntlClientProvider>
     );
 }

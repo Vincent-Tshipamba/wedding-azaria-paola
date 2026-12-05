@@ -1,8 +1,9 @@
+import "server-only";
 import { db } from "@/db";
 import { eventSettings, type EventSetting } from "@/db/schema";
 import { isAdmin } from "@/lib/auth";
 import { currentGuest } from "@/lib/guest-session";
-import { UNKNOWN_VISITOR_SEES, wedding } from "@/lib/wedding";
+import { wedding } from "@/lib/wedding";
 
 export type EventInfo = {
   id: string; date: string; venue: string; address: string; // venue/address: "" = use the translated default in messages
@@ -33,13 +34,13 @@ export async function getEvents(locale: string): Promise<EventInfo[]> {
     .sort((a, b) => +new Date(a.date) - +new Date(b.date));
 }
 
-/** The ceremonies THIS visitor may see: a recognised guest sees their own, the signed-in admin sees all. */
+/** The ceremonies THIS visitor may see: a recognised guest sees their own, the signed-in admin sees all, anyone else none. */
 export async function getVisibleEvents(locale: string): Promise<EventInfo[]> {
   const all = await getEvents(locale);
   const guest = await currentGuest();
   if (guest) return all.filter((e) => guest.events.includes(e.id));
   if (await isAdmin()) return all;
-  return UNKNOWN_VISITOR_SEES === "all" ? all : [];
+  return [];
 }
 
 /** The next upcoming ceremony's date (for the countdown), or undefined once all are past. */

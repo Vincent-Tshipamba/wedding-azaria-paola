@@ -9,7 +9,7 @@ export async function GET(req: Request) {
     const known = t && (await db.select({ id: waiters.id }).from(waiters).where(eq(waiters.token, t)).limit(1)).length > 0;
     const manifest = {
         id: "/admin/service",
-        name: "Azaria & Paola — Service",
+        name: "A&P — Service",
         short_name: "A&P Service",
         description: "Les tables de votre zone, les arrivées et les boissons des invités",
         lang: "fr",

@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
     metadataBase: new URL(siteUrl()),
-    ...appPreview("admin", "Admin — Azaria & Paola", "Gestion des invités, des cérémonies, des tables et du site du mariage."),
+    ...appPreview("admin", "A&P — Administration", "Gestion des invités, des cérémonies, des tables et du site du mariage."),
     robots: { index: false, follow: false },
     manifest: "/admin.webmanifest", // installable app: "A&P Admin"
     icons: { icon: "/admin/pwa-icon/192?kind=admin", apple: "/admin/pwa-icon/180?kind=admin" },

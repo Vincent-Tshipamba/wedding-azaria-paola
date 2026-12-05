@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const w = (await getSession())?.role === "waiter" ? await resolveWaiter() : null;
     return {
         // what the waiter sees in WhatsApp under their personal link
-        ...appPreview("service", "Service — Azaria & Paola", "Votre écran de service : les tables de votre zone, les arrivées et les boissons des invités. Ouvrez ce lien sur votre téléphone."),
+        ...appPreview("service", "A&P — Service", "Votre écran de service : les tables de votre zone, les arrivées et les boissons des invités. Ouvrez ce lien sur votre téléphone."),
         manifest: w ? `/admin/service/manifest?t=${w.token}` : "/admin/service/manifest",
         icons: { icon: "/admin/pwa-icon/192?kind=service", apple: "/admin/pwa-icon/180?kind=service" },
         appleWebApp: { capable: true, title: "A&P Service", statusBarStyle: "black" },
@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const Notice = ({ title, children }: { title: string; children?: React.ReactNode }) => (
     <main className="grid min-h-svh place-items-center px-6">
         <div className="w-full max-w-sm space-y-4 rounded-2xl border border-gold/30 bg-surface p-8 text-center">
-            <p className="font-script text-5xl text-gold-soft">Azaria &amp; Paola</p>
+            <p className="font-script text-5xl text-gold-soft">A &amp; P</p>
             <p className="font-serif text-2xl text-cream">{title}</p>
             {children}
         </div>

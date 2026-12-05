@@ -5,7 +5,7 @@ import { saveEventSettings } from "@/lib/admin-actions";
 import { btnGold, field } from "@/lib/admin-ui";
 import { EVENT_LABELS } from "@/lib/config";
 import { toLocalInput } from "@/lib/event-time";
-import { wedding } from "@/lib/wedding";
+import { CEREMONY_IDS } from "@/lib/ceremonies";
 
 export type EventDefaults = { startsAt: string; venueFr: string; venueEn: string; addressFr: string; addressEn: string };
 
@@ -21,11 +21,11 @@ export function EventsPanel({ guests, settings, defaults }: { guests: Guest[]; s
 				Le total d&apos;invités refuse tout ajout qui le dépasse ; laissez-le vide pour ne pas limiter.
 			</p>
 			<div className="grid gap-5 lg:grid-cols-2">
-				{[...wedding.events]
-					.sort((a, b) => +new Date(settings.find((s) => s.id === a.id)?.startsAt ?? a.date) - +new Date(settings.find((s) => s.id === b.id)?.startsAt ?? b.date))
-					.map((e) => (
-						<EventCard key={e.id} id={e.id} setting={settings.find((s) => s.id === e.id)} def={defaults[e.id]}
-							invited={guests.filter((g) => g.events.includes(e.id) && g.status !== "declined")} />
+				{[...CEREMONY_IDS]
+					.sort((a, b) => +new Date(settings.find((s) => s.id === a)?.startsAt ?? defaults[a].startsAt) - +new Date(settings.find((s) => s.id === b)?.startsAt ?? defaults[b].startsAt))
+					.map((id) => (
+						<EventCard key={id} id={id} setting={settings.find((s) => s.id === id)} def={defaults[id]}
+							invited={guests.filter((g) => g.events.includes(id) && g.status !== "declined")} />
 					))}
 			</div>
 		</div>

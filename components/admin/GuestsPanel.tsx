@@ -8,7 +8,7 @@ import { EVENT_LABELS, INVITERS, INVITER_LABELS, STATUSES, STATUS_LABELS } from 
 import { drinkName, drinkRoles, drinksSummary, type DrinkOption } from "@/lib/site-shared";
 import { GuestDialog } from "./GuestDialog";
 import { QrDialog, inviteUrl } from "./QrDialog";
-import { wedding } from "@/lib/wedding";
+import { CEREMONY_IDS } from "@/lib/ceremonies";
 
 const BADGE = { pending: "bg-gold/15 text-gold-soft", confirmed: "bg-emerald-500/15 text-emerald-300", declined: "bg-ember/15 text-ember" };
 const HEADERS = ["Invité", "Places", "Statut", "Boisson", "Table", "Cérémonies", ""];
@@ -54,7 +54,7 @@ export function GuestsPanel({ guests, tables, settings, drinks }: { guests: Gues
                 </select>
                 <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className={`${field} w-auto`} aria-label="Filtrer par cérémonie">
                     <option value="all">Toutes les cérémonies</option>
-                    {wedding.events.map((e) => <option key={e.id} value={e.id}>{EVENT_LABELS[e.id]}</option>)}
+                    {CEREMONY_IDS.map((id) => <option key={id} value={id}>{EVENT_LABELS[id]}</option>)}
                 </select>
                 <select value={inviterFilter} onChange={(e) => setInviterFilter(e.target.value)} className={`${field} w-auto`} aria-label="Filtrer par invitant">
                     <option value="all">Invités par tous</option>

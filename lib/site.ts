@@ -1,8 +1,10 @@
+import "server-only";
 import { sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
 import { siteContent } from "@/db/schema";
 import { DRINKS, DRINK_LABELS } from "@/lib/config";
+import { normalizePhotoSrc } from "@/lib/photos";
 import { SITE_KEYS, type Localized, type SiteContent } from "@/lib/site-shared";
 import { wedding } from "@/lib/wedding";
 import en from "@/messages/en.json";
@@ -49,6 +51,9 @@ export const getSiteContent = cache(async (): Promise<SiteContent> => {
                 (content as Record<string, unknown>)[r.key] = r.value; // validated when saved (lib/content-actions.ts)
             }
         }
+        // photo addresses saved before the photos left public/
+        content.photos = Object.fromEntries(Object.entries(content.photos).map(([k, v]) => [k, normalizePhotoSrc(v)])) as typeof content.photos;
+        content.gallery = content.gallery.map((g) => ({ ...g, src: normalizePhotoSrc(g.src) }));
     } catch {
         /* database unreachable: the defaults keep the public site up */
     }

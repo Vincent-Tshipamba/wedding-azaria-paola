@@ -1,3 +1,4 @@
+import "server-only";
 import { eq, inArray, type SQL } from "drizzle-orm";
 import { sendNotification, WebPushError } from "web-push";
 import { db } from "@/db";

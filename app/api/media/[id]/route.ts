@@ -1,17 +1,8 @@
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { media } from "@/db/schema";
+import { photoResponse } from "@/lib/photos";
 
-// An uploaded image. Its id changes whenever the image is replaced, so browsers and the CDN may keep it forever.
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+// An image uploaded in the admin, for invited guests and the admin only (see lib/photos.ts).
+// Its id changes whenever the image is replaced, so the visitor's browser may keep it forever.
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const [row] = await db.select().from(media).where(eq(media.id, id.slice(0, 40))).limit(1);
-    if (!row) return new Response("Not found", { status: 404 });
-    return new Response(new Uint8Array(row.data), {
-        headers: {
-            "Content-Type": row.mime,
-            "Cache-Control": "public, max-age=31536000, immutable",
-            "X-Content-Type-Options": "nosniff",
-        },
-    });
+    return photoResponse(req, `/api/media/${id}`, "private, max-age=31536000, immutable");
 }

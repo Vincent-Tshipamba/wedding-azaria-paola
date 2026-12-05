@@ -6,6 +6,7 @@ import SpotlightCard from "./SpotlightCard";
 import DomeGallery from "./DomeGallery";
 import type { EventInfo } from "@/lib/events";
 import { dotDate } from "@/lib/event-time";
+import { DeveloperContact } from "./DeveloperContact";
 
 const Title = ({ kicker, children }: { kicker: string; children: React.ReactNode }) => (
     <FadeContent blur duration={900}>
@@ -185,6 +186,7 @@ export function Footer({ hashtag }: { hashtag: string }) {
             <p className="font-serif text-4xl text-gold-soft">Azaria &amp; Paola</p>
             <p className="mt-3 tracking-widest text-gold">{hashtag}</p>
             <p className="mt-2 text-sm text-cream/50">{t("thanks")}</p>
+            <DeveloperContact />
         </footer>
     );
 }

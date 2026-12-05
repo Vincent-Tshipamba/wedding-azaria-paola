@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { LangSwitch } from "@/components/LangSwitch";
 import { Link } from "@/i18n/navigation";
-import { wedding } from "@/lib/wedding";
 import { cn } from "@/lib/utils";
 import type { DrinkOption } from "@/lib/site-shared";
 import { RsvpDialog, type Rsvp } from "./RsvpDialog";
@@ -16,7 +15,12 @@ export type InvitationData = {
   status: Rsvp["status"]; drink: string | null; companionDrink: string | null; tableName: string | null;
   events: { id: string; date: string; venue: string | null; address: string | null; dressCode: string | null }[];
   photo: string; caption: string; drinks: DrinkOption[]; // editable in Admin → Site / Boissons
+  couple: { groom: string; bride: string }; // first names, sent by the server (lib/wedding.ts is server only)
+  fallbackDate: string; // the first ceremony, for a guest invited to none
 };
+
+// The couple's first names for the artwork deep in the tree (cover, photo page).
+const Couple = createContext({ groom: "", bride: "" });
 
 type Phase = "sealed" | "opening" | "letter" | "leaflet" | "open";
 
@@ -36,11 +40,11 @@ function useVertical() {
 }
 
 // Dates shown on the invitation: ONLY the ceremonies this guest is invited to.
-function useDates(events: InvitationData["events"]) {
+function useDates(events: InvitationData["events"], fallback: string) {
   const f = useFormatter();
   const th = useTranslations("hero");
   const sorted = [...events].sort((a, b) => +new Date(a.date) - +new Date(b.date));
-  const firstIso = sorted[0]?.date ?? wedding.events[0].date;
+  const firstIso = sorted[0]?.date ?? fallback;
   const lastIso = sorted[sorted.length - 1]?.date ?? firstIso;
   const first = new Date(firstIso);
   const last = new Date(lastIso);
@@ -52,7 +56,7 @@ function useDates(events: InvitationData["events"]) {
 export function InvitationExperience({ data }: { data: InvitationData }) {
   const reduce = useReducedMotion();
   const vertical = useVertical();
-  const dates = useDates(data.events);
+  const dates = useDates(data.events, data.fallbackDate);
   const [phase, setPhase] = useState<Phase>("sealed");
   const [rsvp, setRsvp] = useState<Rsvp>({ status: data.status, drink: data.drink, companionDrink: data.companionDrink });
   const [dialog, setDialog] = useState(false);
@@ -87,6 +91,7 @@ export function InvitationExperience({ data }: { data: InvitationData }) {
   };
 
   return (
+    <Couple.Provider value={data.couple}>
     <main className="relative flex min-h-svh flex-col items-center justify-center gap-12 overflow-x-clip px-4 py-20">
       <div className="fixed right-4 top-4 z-40"><LangSwitch /></div>
       <AnimatePresence mode="wait">
@@ -103,6 +108,7 @@ export function InvitationExperience({ data }: { data: InvitationData }) {
 
       <RsvpDialog open={dialog} onOpenChange={onDialogChange} token={data.token} current={rsvp} onSaved={onSaved} drinks={data.drinks} companion={data.companion} />
     </main>
+    </Couple.Provider>
   );
 }
 
@@ -178,16 +184,16 @@ function Envelope({ phase, name, cover, onOpen }: { phase: Phase; name: string; 
 /* Cover of the leaflet; the same artwork is the letter inside the envelope (sizes in cqw scale with the card). */
 function CoverArt({ compact = false, date }: { compact?: boolean; date: string }) {
   const t = useTranslations("invitation");
-  const { bride, groom } = wedding.couple;
+  const couple = useContext(Couple);
   return (
     <div style={{ containerType: "inline-size" }} className={cn("relative size-full overflow-hidden rounded-sm border border-gold/60", paper)}>
       <div className="absolute inset-[4%] border border-gold/30" aria-hidden />
       <div className="relative grid size-full place-content-center justify-items-center text-center" style={{ gap: compact ? "2cqw" : "4cqw" }}>
         <p className="font-serif uppercase text-gold" style={{ fontSize: compact ? "3.6cqw" : "3.4cqw", letterSpacing: ".4em" }}>{t("coverKicker")}</p>
         {compact ? (
-          <p className="font-script text-gold-soft" style={{ fontSize: "13cqw", lineHeight: 1.1 }}>{groom.firstName} &amp; {bride.firstName}</p>
+          <p className="font-script text-gold-soft" style={{ fontSize: "13cqw", lineHeight: 1.1 }}>{couple.groom} &amp; {couple.bride}</p>
         ) : (
-          <p className="font-script text-gold-soft" style={{ fontSize: "19cqw", lineHeight: 0.95 }}>{groom.firstName}<br /><span className="text-gold" style={{ fontSize: "12cqw" }}>&amp;</span><br />{bride.firstName}</p>
+          <p className="font-script text-gold-soft" style={{ fontSize: "19cqw", lineHeight: 0.95 }}>{couple.groom}<br /><span className="text-gold" style={{ fontSize: "12cqw" }}>&amp;</span><br />{couple.bride}</p>
         )}
         <p className="font-serif text-cream/80" style={{ fontSize: compact ? "4cqw" : "4.2cqw", letterSpacing: ".3em" }}>{date}</p>
       </div>
@@ -235,13 +241,13 @@ const Hinge = ({ vertical, side }: { vertical: boolean; side: "first" | "second"
 );
 
 function PhotoPage({ vertical, photo, caption }: { vertical: boolean; photo: string; caption: string }) {
-  const { bride, groom } = wedding.couple;
+  const couple = useContext(Couple);
   return (
     <div className={cn("relative grid size-full grid-rows-[1fr_auto] gap-4 overflow-hidden border border-gold/50 p-5 md:p-7", paper, vertical ? "rounded-t-sm" : "rounded-l-sm")}>
       <div className="relative min-h-60 overflow-hidden rounded-t-full border border-gold/60 p-1.5">
         <div className="relative size-full overflow-hidden rounded-t-full">
           {photo ? (
-            <Image src={photo} alt={`${groom.firstName} & ${bride.firstName}`} fill sizes="(min-width: 768px) 480px, 90vw" className="object-cover" />
+            <Image src={photo} alt={`${couple.groom} & ${couple.bride}`} fill sizes="(min-width: 768px) 480px, 90vw" className="object-cover" />
           ) : (
             <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,rgba(179,18,31,.7),#0a0809_75%)]">
               <svg aria-hidden viewBox="0 0 200 120" className="w-40 text-gold-soft" fill="none" stroke="currentColor" strokeWidth="3"><circle cx="78" cy="60" r="42" /><circle cx="122" cy="60" r="42" /></svg>
@@ -251,7 +257,7 @@ function PhotoPage({ vertical, photo, caption }: { vertical: boolean; photo: str
         </div>
       </div>
       <div className="text-center">
-        <p className="font-script text-4xl text-gold-soft md:text-5xl">{groom.firstName} &amp; {bride.firstName}</p>
+        <p className="font-script text-4xl text-gold-soft md:text-5xl">{couple.groom} &amp; {couple.bride}</p>
         <p className="mt-1 text-[10px] uppercase tracking-[0.35em] text-gold">{caption}</p>
       </div>
       <Hinge vertical={vertical} side="first" />
