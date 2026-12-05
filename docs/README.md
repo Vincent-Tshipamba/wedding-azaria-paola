@@ -1,7 +1,6 @@
 # Developer documentation
 
-These pages explain how the app is built and how to change it safely. They are for anyone who works on the code:
-you in a few months, or another developer.
+These pages explain how the app is built and how to change it safely. 
 
 The main [README](../README.md) covers installation, environment variables, databases, deployment, features and troubleshooting.
 Read it first. The pages below assume the project already runs on your machine.
