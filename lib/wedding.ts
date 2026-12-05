@@ -1,17 +1,9 @@
-// Single source of truth for the couple's page.
-// Later this will come from the database / admin. Replace every TODO.
+// DEFAULT content of the public site: what it shows before anything is saved in the admin.
+// The live values come from the database: ceremonies → event_settings (lib/events.ts), photos, gallery, story,
+// texts → site_content (lib/site.ts). The ceremony ids below are fixed: the whole app refers to them.
 
 /** What someone who did NOT come through an invitation link sees: "none" = no dates or ceremonies, "all" = everything. */
 export const UNKNOWN_VISITOR_SEES = "none" as "none" | "all";
-
-export type WeddingEvent = {
-  id: string;
-  title: string;
-  date: string; // ISO, local time of the venue
-  venue: string;
-  address: string;
-  description: string;
-};
 
 export const wedding = {
   hashtag: "#AzariaEtPaola",
@@ -126,6 +118,3 @@ export const wedding = {
     },
   ] as { src: string; alt: string }[], // e.g. [{ src: "/gallery/1.jpg", alt: "Azaria and Paola, photo 1" }]
 };
-
-export const mainDate = wedding.events[0].date;
-export const lastDate = wedding.events[wedding.events.length - 1].date;

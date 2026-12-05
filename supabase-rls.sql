@@ -4,7 +4,8 @@
 alter table public.guests enable row level security;
 alter table public.tables enable row level security;
 alter table public.event_settings enable row level security;
-alter table public.checkins enable row level security;alter table public.site_content enable row level security;
+alter table public.checkins enable row level security;
+alter table public.site_content enable row level security;
 alter table public.media enable row level security;
 alter table public.waiters enable row level security;
 alter table public.zones enable row level security;

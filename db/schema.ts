@@ -40,7 +40,7 @@ export const guests = pgTable("guests", {
   name: text("name").notNull(),
   phone: text("phone"),
   email: text("email"),
-  seats: integer("seats").notNull().default(1), // guest + companions
+  seats: integer("seats").notNull().default(1), // 1 (single) or 2 (couple): always derived from `companion` on save
   locale: text("locale", { enum: ["fr", "en"] }).notNull().default("fr"),
   status: text("status", { enum: ["pending", "confirmed", "declined"] }).notNull().default("pending"),
   companion: text("companion", { enum: ["none", "wife", "husband"] }).notNull().default("none"), // couple invitation: who comes with the guest
