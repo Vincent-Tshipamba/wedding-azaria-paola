@@ -46,7 +46,8 @@ Server components (S) can render client components inside them: `Hero` and `Sect
 
 | File | Kind | Role | Used by |
 |---|---|---|---|
-| `wedding.ts` | ↔ | **defaults**: names, photos, gallery, story ids, the four ceremonies (ids, dates, venues); `UNKNOWN_VISITOR_SEES` | events, site, admin page, actions |
+| `wedding.ts` | S | **defaults**: names, photos, gallery, story ids, the four ceremonies (ids, dates, venues). Server only: the couple's data must not reach browsers | events, site, pages, actions |
+| `ceremonies.ts` | ↔ | `CEREMONY_IDS`: the four fixed ids, for client components | admin panels |
 | `config.ts` | ↔ | default drinks, statuses, companions, inviters, and their French labels | admin, actions, site |
 | `event-time.ts` | ↔ | dates in Kinshasa time: `dayKey`, `dotDate`, `toLocalInput` / `fromLocalInput` (admin date fields), `dateRange` | site, invitation, admin |
 | `events.ts` | S | `getEvents(locale)` (defaults + `event_settings`), `getVisibleEvents` (this visitor's ceremonies), `nextEventDate` | site page, invitation |
@@ -79,7 +80,11 @@ Server components (S) can render client components inside them: `Hero` and `Sect
 | `door-shared.ts` | ↔ | couples at the door: `Who`, `isCouple`, `whoCount`, `missing`, `onlyMissing`, `whoLabel`, `whoDrinks` |
 | `door-offline.ts` | C side | the phone's copy of the guest list and queue (`localStorage`), and the same door rules as the server: `decideLocal`, `confirmLocal`, `undoLocal`, `searchLocal` |
 | `push.ts` | S | VAPID keys read at run time, `pushPublicKey()`, `notifyArrival()`, `testPush()` |
-| `og.ts` | S | link previews: `siteUrl()`, `ogPhoto()`, `appPreview()`, `OG_LOCALE` |
+| `og.ts` | S | link previews: `siteUrl()`, `monogramImage()`, `invitationImage()`, `appPreview()`, `OG_LOCALE` |
+| `photos.ts` | S | private photos: `canSeePhotos()`, `loadPhoto()` (from `photos/` or `media`), `photoResponse()` (check + resize), `withToken()`, `normalizePhotoSrc()` |
+| `image-loader.ts` | C side | `next/image` loader: asks `/api/photo` and `/api/media` for the width needed (`?w=`) |
+| `messages.ts` | ↔ | `pickMessages()`: only some namespaces for a `NextIntlClientProvider` |
+| `login-limit.ts` | S | password-guessing limit: `clientIp()`, `loginWait()`, `recordLoginFailure()`, `clearLoginFailures()` |
 | `image-upload.ts` | C side | shrinks a photo in the browser (max 2000 px, JPEG) and posts it to `/api/media` |
 | `admin-ui.ts` | ↔ | shared Tailwind classes for the admin: `field`, `btnGold`, `btnGhost` |
 | `utils.ts` | ↔ | `cn()` for class names (used by shadcn) |
@@ -101,9 +106,11 @@ Server components (S) can render client components inside them: `Hero` and `Sect
 | `/admin/service/manifest` | `…/manifest/route.ts` | per-waiter manifest (`start_url` = their link) |
 | `/admin/pwa-icon/<size>` | `…/pwa-icon/[size]/route.tsx` | draws the A&P icons (`kind`, `bare`, `maskable`) |
 | `/api/visit/<token>` | `app/api/visit/[token]/route.ts` | sets the `guest_token` cookie, then opens the site |
-| `/api/media` (POST), `/api/media/<id>` | `app/api/media/…` | admin image upload; image download |
+| `/api/media` (POST), `/api/media/<id>` | `app/api/media/…` | admin image upload (re-encoded, metadata removed); image download for guests and the admin |
+| `/api/photo/<path>` | `app/api/photo/[...path]/route.ts` | default photos from `photos/`, for guests and the admin |
 | `/api/site-version` | `app/api/site-version/route.ts` | content fingerprint for live updates, cached 15 s by the CDN |
-| `/api/og?img=` | `app/api/og/route.ts` | site photo cropped to 1200×630 for link previews (sharp) |
+| `/api/og?t=` | `app/api/og/route.ts` | invitation photo cropped to 1200×630 for the invitation's link preview (valid token only) |
+| `/robots.txt` | `app/robots.ts` | asks search engines to stay out |
 | icons | `app/favicon.ico`, `app/icon.png`, `app/apple-icon.png` | static renders of the monogram |
 
 ## `components/`
@@ -118,6 +125,8 @@ Server components (S) can render client components inside them: `Hero` and `Sect
 | `Sections.tsx` | S | `Marquee`, `Couple`, `Together`, `Story`, `Events`, `Gallery`, `Footer` |
 | `LangSwitch.tsx` | C | FR / EN switch |
 | `LiveContent.tsx` | C | polls `/api/site-version` and refreshes the page |
+| `PrivateWelcome.tsx` | S | "by invitation only" page for visitors who aren't invited |
+| `DeveloperContact.tsx` | S | the developer's numbers (call, WhatsApp), in the footer and on the private page |
 | `invitation/InvitationExperience.tsx` | C | envelope, leaflet, ceremonies, RSVP button, QR pass |
 | `invitation/RsvpDialog.tsx` | C | yes / no and drinks, calls `submitRsvp` |
 | `BlurText`, `FadeContent`, `SpotlightCard`, `StarBorder`, `SplashCursor`, `DomeGallery`, `StarField` | C | **Reactbits** components, copied in. Change them only for real bugs. `StarField` is currently switched off in the layout |
@@ -144,7 +153,8 @@ Server components (S) can render client components inside them: `Hero` and `Sect
   `together`, `invitation`. **Both files must have the same keys.**
 - `public/sw.js`: service worker (caching, offline scanner, push). `public/offline.html`: page shown offline.
 - `public/admin.webmanifest`, `public/scan.webmanifest`: manifests of A&P Admin and A&P Entrée.
-- `public/couple/`, `public/gallery/`: default photos (replaced from Admin → Site).
+- `photos/couple/`, `photos/gallery/`: default photos (replaced from Admin → Site). **Private**: served by `/api/photo` after the access check.
+  `public/` is for files anyone may download: never the couple's photos.
 
 ## Who depends on what
 

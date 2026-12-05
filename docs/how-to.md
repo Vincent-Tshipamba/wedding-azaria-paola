@@ -37,10 +37,11 @@ defaults: changing it does nothing if that section was already saved.
 | Default | File | Overridden by |
 |---|---|---|
 | ceremony dates, venues, addresses | `lib/wedding.ts` → `events`. Leave `venue` / `address` empty there to use the translated ones in `messages/*.json` → `events.<id>.venue` / `address` | Admin → Événements |
-| photos, gallery | `lib/wedding.ts` + files in `public/couple/`, `public/gallery/` | Admin → Site |
+| photos, gallery | `lib/wedding.ts` (addresses `/api/photo/…`) + files in `photos/couple/`, `photos/gallery/` (**never** `public/`) | Admin → Site |
 | story, bios, quote, caption | `messages/*.json` (`story.items`, `couple.bio`, `together.quote`, `invitation.photoCaption`) | Admin → Site |
 | drinks list | `lib/config.ts` → `DRINKS`, `DRINK_LABELS` | Admin → Boissons |
-| what an unknown visitor sees | `lib/wedding.ts` → `UNKNOWN_VISITOR_SEES` | — |
+| what a visitor who isn't invited sees | `components/PrivateWelcome.tsx`, messages namespace `private` | — |
+| the developer's contact (footer) | `lib/config.ts` → `DEVELOPER_CONTACT`, messages namespace `credit` | — |
 
 ## Add a column to a table
 
@@ -49,7 +50,8 @@ Example: `guests.dietNote` (text, optional).
 1. `db/schema.ts`: `dietNote: text("diet_note"),`. The `Guest` type picks it up by itself.
 2. Optional column, or one with a `.default()`: nothing else is needed. A **required** column without a default on a table that has rows:
    add it as optional first, fill it with SQL, then make it required.
-3. `npm run db:push` and check what it says it will do.
+3. `npm run db:push` and check what it says it will do. If it crashes on a Postgres 17 database (`reading 'replace'`), run the equivalent
+   SQL in the Supabase SQL Editor instead, e.g. `alter table guests add column if not exists diet_note text;`.
 4. Use it (next recipe), test, commit.
 5. At release: `npm run db:push:prod` **after** the merge into `master`, together with any SQL from step 2, run in production too.
 
@@ -122,9 +124,11 @@ export async function renameTable(id: number, raw: string): Promise<Result> {
 ## Add a page to the public site
 
 1. `app/[locale]/<name>/page.tsx`. Read the language from `params` (`const { locale } = await params`). **No `setRequestLocale`.**
-2. Texts: a new namespace in both message files; `getTranslations({ locale, namespace })` on the server.
-3. Links to it: `Link` from `@/i18n/navigation` (it keeps the language), e.g. in `components/Navbar.tsx`.
-4. If it shows guest-specific data, use `currentGuest()` and `getVisibleEvents()`, like `app/[locale]/page.tsx`.
+2. Texts: a new namespace in both message files; `getTranslations({ locale, namespace })` on the server. A client component that needs a
+   namespace: wrap the page in a `NextIntlClientProvider` with `pickMessages(…)` (see the invitation page), rather than adding it to the layout.
+3. Showing the couple's details or photos? Gate the page like `app/[locale]/page.tsx` (guest or admin, else `PrivateWelcome` or `notFound()`).
+4. Links to it: `Link` from `@/i18n/navigation` (it keeps the language), e.g. in `components/Navbar.tsx`.
+5. If it shows guest-specific data, use `currentGuest()` and `getVisibleEvents()`, like `app/[locale]/page.tsx`.
 
 ## Add a tab to the admin
 
@@ -190,7 +194,8 @@ then delete its `event_settings` row, then remove it from the files above.
   `/admin/pwa-icon/512?kind=app&bare=1` → `app/icon.png`; `/admin/pwa-icon/180?kind=app` → `app/apple-icon.png`;
   sizes 16, 32, 48 and 64 with `&bare=1` → packed into `app/favicon.ico`; 1024 / 512 `?kind=app` → `brand/`.
 - Link previews: `generateMetadata` in `app/[locale]/layout.tsx` and in the invitation page; `appPreview()` for the staff apps.
-  Titles and descriptions come from the `meta` namespace of the message files. Images come from `/api/og` (`lib/og.ts`).
+  Titles and descriptions come from the `meta` namespace of the message files. The site and the staff apps use the monogram; only invitations
+  get a photo, from `/api/og?t=` (`lib/og.ts`). Never put the couple's names or photos in a preview anyone can see.
 
 ## Update dependencies
 

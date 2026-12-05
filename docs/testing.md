@@ -33,7 +33,8 @@ Useful browser setups:
 
 ### Public site
 - [ ] `/` redirects to `/fr`; the FR / EN switch keeps the page.
-- [ ] Private window: the couple is shown, no ceremony, no dates.
+- [ ] Private window: only the "by invitation only" page: no names, photos, dates (also check *View source*). The developer's contact is there.
+- [ ] Private window: `/api/photo/couple/together.jpeg` → 404; `/api/og` → monogram.
 - [ ] Opened from an invitation ("Meet the couple"): greeting with the name, RSVP status, only that guest's ceremonies.
 - [ ] Signed-in admin: every ceremony.
 - [ ] Change a text in Admin → Site; an open page shows it within ~45 s without reloading.
@@ -73,7 +74,7 @@ Useful browser setups:
 - [ ] Admin `/admin/service?w=<id>` previews a waiter without signing them in.
 
 ### Sign-in and roles
-- [ ] Wrong password: refused, after a short delay.
+- [ ] Wrong password: refused, after a short delay. The 11th wrong try within 15 minutes says to wait.
 - [ ] `SCANNER_PASSWORD` opens the scanner only; `/admin` sends it back to the scanner.
 - [ ] A waiter can't open `/admin` or `/admin/scan`.
 - [ ] Signed out: `/admin` and `/admin/scan` go to the login; `/admin/service` asks for the personal link.

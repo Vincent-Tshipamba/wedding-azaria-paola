@@ -69,13 +69,15 @@ action follows the same pattern:
 5. Return `{ ok: true }` or `{ ok: false, error: "French message for the admin" }` (the `Result` type in `lib/admin-actions.ts`).
 
 **Route handlers** (`app/**/route.ts`) are used only where a server action can't be: redirects that set cookies (`/api/visit`, waiter links),
-file upload and download (`/api/media`), generated images (`/api/og`, icons), manifests, and the cached version check.
+file upload and download (`/api/media`, `/api/photo`), generated images (`/api/og`, icons), manifests, and the cached version check.
 
-**Shared vs server-only modules.** Some `lib/` files are imported by client components too, so they must not import `@/db` or anything from Node.js:
+**Shared vs server-only modules.** Some `lib/` files are imported by client components too, so they must not import `@/db` or anything from
+Node.js. Server-only files start with `import "server-only"`: the build fails if a client component imports one. That also keeps the couple's
+data (`lib/wedding.ts`) out of the JavaScript files sent to browsers.
 
-| Safe in the browser | Server only |
+| Safe in the browser | Server only (`import "server-only"`) |
 |---|---|
-| `site-shared.ts`, `door-shared.ts`, `event-time.ts`, `config.ts`, `wedding.ts`, `admin-ui.ts`, `utils.ts`, `door-offline.ts`, `image-upload.ts` | `site.ts`, `events.ts`, `auth.ts`, `guest-session.ts`, `waiter-session.ts`, `push.ts`, `og.ts`, `db/*` |
+| `site-shared.ts`, `door-shared.ts`, `ceremonies.ts`, `event-time.ts`, `config.ts`, `admin-ui.ts`, `utils.ts`, `door-offline.ts`, `image-upload.ts`, `image-loader.ts`, `messages.ts` | `wedding.ts`, `site.ts`, `events.ts`, `auth.ts`, `guest-session.ts`, `waiter-session.ts`, `photos.ts`, `login-limit.ts`, `push.ts`, `og.ts`, `db/index.ts` |
 
 Client components may still import **types** from server files (`import type …`) and call **server actions**.
 
@@ -96,6 +98,10 @@ There are no user accounts. Three mechanisms:
 - **Guards:** `requireAdmin()` (admin only), `requireStaff()` (admin or door), `resolveWaiter()` (the signed-in waiter, or the waiter the
   admin previews with `?w=<id>`). Use them at the top of **every** page and action. The proxy does **not** protect `/admin`.
 - The invitation token (12 random characters) is the only credential for the RSVP. Anyone with the link can answer for that guest.
+
+**What an unknown visitor gets.** Nothing of the couple: `/fr` renders `PrivateWelcome` (no names, photos or dates) unless the visitor is a
+recognised guest or the admin. The couple's photos are served by `/api/photo` and `/api/media` only after the same check, or with a valid
+invitation token in `?t=` (the invitation page). Details: [Security and privacy](security.md).
 
 ## 4. Languages
 
@@ -125,7 +131,8 @@ flowchart LR
 ```
 
 - **Ceremonies** (`getEvents`): the four ids in `lib/wedding.ts` are fixed. For each, a non-empty field in `event_settings` wins over the
-  default. `getVisibleEvents` then keeps only the guest's own ceremonies (all for the admin, none for an unknown visitor).
+  default. `getVisibleEvents` then keeps only the guest's own ceremonies (all for the admin, none for an unknown visitor, who only gets the
+  "by invitation only" page anyway).
 - **Site content** (`getSiteContent`): one row per section in `site_content` (`hashtag`, `photos`, `gallery`, `story`, `texts`, `drinks`).
   A saved section **replaces** the default section as a whole. "Rétablir" in the admin deletes the row.
 - If the database can't be reached, both functions return the defaults, so the public site still shows something.
@@ -148,8 +155,9 @@ flowchart LR
 | Response | Cache | Why |
 |---|---|---|
 | `/api/site-version` | CDN 15 s (`CDN-Cache-Control`), browser none | the cost doesn't grow with the number of open pages |
-| `/api/media/<id>` | forever (`immutable`) | ids are random and never reused: a new photo gets a new id |
-| `/api/og?img=…&v=…` | 1 day (browser), 1 year (CDN) | `v` is a hash of the photo address, so it changes with the photo |
+| `/api/photo/<path>` | browser only (`private`), 1 day | private: a shared CDN copy could reach anyone |
+| `/api/media/<id>` | browser only (`private`), forever (`immutable`) | private; ids are random and never reused: a new photo gets a new id |
+| `/api/og?t=…&v=…` | 1 day (browser), 1 year (CDN) | the URL holds the invitation token, the secret anyway; `v` changes with the photo |
 | `/_next/static/*` | service worker, cache first | file names are hashed |
 | `/admin/scan` page | service worker, network first, cached copy offline | the door works without internet |
 

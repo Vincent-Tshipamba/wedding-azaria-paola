@@ -46,8 +46,8 @@ The old free "Places" field was removed: it allowed seat counts that matched nei
 The groom's name was misspelled in early data. Changing the stored value needs an SQL update in both databases. The label (`INVITER_LABELS`) shows "Azaria".
 
 **D10. Images uploaded from the admin are stored in Postgres (`media`), not in Supabase Storage.**
-One service, one set of credentials, backed up with the data, and few images (shrunk to 2000 px in the browser). They are served with an
-"immutable" cache, so the database is read about once per image.
+One service, one set of credentials, backed up with the data, and few images (shrunk to 2000 px in the browser). They are served with a
+private "immutable" cache, so each visitor's browser reads them from the database about once.
 *Limit:* fine for tens of photos, not for hundreds of large files.
 
 **D11. Drinks are stored by key, and labels come from the list.**
@@ -106,15 +106,27 @@ That's why it comes before the service-worker and subscription steps in `WaiterA
 
 ## Public site
 
-**D24. The site is private by default (`UNKNOWN_VISITOR_SEES = "none"`).**
-Guests are invited to different ceremonies. Someone who didn't come through an invitation sees the couple but no dates or places.
+**D24. Visitors who aren't invited see nothing of the couple.**
+The couple asked that only invited guests see their names, photos and story. `/fr` shows a "by invitation only" page unless the visitor is a
+recognised guest or the admin; the tab title and link previews are neutral. Guests are also invited to different ceremonies, so a recognised
+guest sees only their own.
 
 **D25. Live updates by polling a CDN-cached fingerprint.**
 WebSockets or Supabase Realtime would add a service and a cost for a small need. The CDN answers `/api/site-version` for 15 s, so the database
 and functions are hit at most ~4 times a minute, whatever the number of visitors. Background tabs don't poll.
 
-**D26. Link-preview images are cropped and compressed on the server (`/api/og`, sharp).**
-WhatsApp ignores large images and crops badly. The `v` parameter changes with the photo, so apps that cache previews by URL pick up the new one.
+**D26. Only invitation links have a photo preview, cropped and compressed on the server (`/api/og?t=`, sharp).**
+Previews are fetched by WhatsApp, Facebook… without cookies, so they would show the photo to anyone the site link is sent to. The invitation's
+token proves the link is an invitation. WhatsApp ignores large images and crops badly, hence the 1200×630 JPEG. `v` changes with the photo.
+
+**D30. The couple's photos are served by our own routes, never from `public/` or Next's image optimizer.**
+Anything in `public/` can be downloaded by anyone who guesses the address, and `/_next/image` caches photos on the CDN without looking at
+cookies. `/api/photo` and `/api/media` check access first and cache only in the visitor's browser (`private`). A custom `next/image` loader
+asks them for the width needed, so the gallery still loads small images. *Cost:* the server resizes photos (sharp), not the CDN.
+
+**D31. Only the namespaces client components need are sent to the browser.**
+`NextIntlClientProvider` serialises its messages into every page. Sending all of them would put the bios, the story and the places in the
+HTML of the page shown to visitors who aren't invited. The layout sends `nav` only; the invitation page adds its own.
 
 ## Style
 
@@ -124,3 +136,17 @@ WhatsApp ignores large images and crops badly. The `v` parameter changes with th
 
 **D29. French in staff screens and error messages; English in code, comments and docs.**
 The organisers and staff read French. The code stays readable for any developer.
+
+## Security
+
+**D32. Password guessing is limited per address (`login_failures`), with no global lock.**
+Ten wrong passwords in 15 minutes block that address. A global limit would let anyone lock the organisers out on the wedding day by trying
+from many addresses. If the table is missing or the database fails, sign-in still works: the limit never blocks the admin by accident.
+
+**D33. Uploaded images are re-encoded on the server.**
+The browser's type and the file name prove nothing. Decoding and re-encoding with sharp proves it's an image and drops the metadata, such as
+the GPS position phones store in photos.
+
+**D34. Security headers without a full Content-Security-Policy.**
+A strict CSP needs nonces for Next's inline scripts, which forces dynamic rendering everywhere. The app renders no user HTML, so the headers
+cover what matters without nonces: no framing, no referrer to other sites, camera only for this site, HTTPS only, no indexing.

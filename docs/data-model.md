@@ -72,6 +72,11 @@ erDiagram
         text mime
         bytea data
     }
+    login_failures {
+        int id PK
+        text ip
+        timestamptz at
+    }
 ```
 
 `event_settings`, `site_content` and `media` aren't linked to the other tables by foreign keys:
@@ -149,8 +154,14 @@ Values are rebuilt and validated by `clean()` in `lib/content-actions.ts` before
 
 ### `media`: uploaded images
 
-The image bytes (`bytea`), with a random id that is never reused. Served by `/api/media/<id>` with an "immutable" cache. Images no longer used
+The image bytes (`bytea`), with a random id that is never reused. Uploads are re-encoded (max 2400 px, metadata removed). Served by
+`/api/media/<id>` to guests and the admin only, with a private "immutable" cache (browser only). Images no longer used
 in `photos` or `gallery`, and older than one hour, are deleted when those sections are saved (`pruneMedia`).
+
+### `login_failures`: password guessing
+
+One row per wrong password at `/admin/login`, with the visitor's address. Ten in 15 minutes from one address block it until the oldest is
+15 minutes old (`lib/login-limit.ts`). A successful sign-in clears that address; rows older than a day are deleted.
 
 ## Invariants
 
@@ -169,6 +180,8 @@ Rules the code relies on. Keep them true when you change anything.
 ## Changing the schema
 
 1. Edit `db/schema.ts`.
+   ⚠ drizzle-kit 0.31 crashes on **Postgres 17** databases (`reading 'replace'`). New Supabase projects run Postgres 17. If `db:push` crashes,
+   write the same change in SQL and run it in the SQL Editor (development, then production at release). The schema file stays the reference.
 2. If existing rows need a value, or a column changes type, write the SQL **before** pushing, and run it in development, then in production
    at release (see [How-to](how-to.md#add-a-column-to-a-table)).
 3. `npm run db:push` (development). Check the app.
