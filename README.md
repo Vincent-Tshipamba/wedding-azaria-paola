@@ -12,6 +12,10 @@ Wedding website and guest-management app for Azaria Mbiye & Paola Odimba (Kinsha
 
 The admin, the scanner and the waiter screen are three separate installable apps: **A&P Admin**, **A&P Entrée** and **A&P Service**.
 
+> **Working on the code?** This README covers setup, deployment and features. How the code is organised, the data rules, step-by-step
+> recipes for common changes and the reasons behind the design are in **[docs/](docs/README.md)**: [architecture](docs/architecture.md),
+> [data model](docs/data-model.md), [code map](docs/code-map.md), [how-to](docs/how-to.md), [decisions](docs/decisions.md), [testing](docs/testing.md).
+
 ---
 
 ## 1. Tech stack
@@ -228,10 +232,11 @@ Ceremonies (fixed ids): `customary` (24 Jan 2027), `civil`, `talk` (wedding talk
 ├── drizzle.config.ts            database scripts, development (.env.local)
 ├── drizzle.prod.config.ts       database scripts, production (.env.prod)
 ├── supabase-rls.sql             Row Level Security, run in each Supabase project
+├── docs/                        developer documentation
 ├── brand/                       app avatar (PNG)
 ├── scripts/                     check-db.mjs, seed-dev.mjs
 ├── db/                          schema.ts, index.ts (connection), env-guard.mjs (keeps dev off production)
-├── src/i18n/                    routing.ts, navigation.ts, request.ts
+├── i18n/                        routing.ts, navigation.ts, request.ts (next-intl)
 ├── messages/                    fr.json, en.json (public site and invitation texts)
 ├── app/
 │   ├── favicon.ico, icon.png, apple-icon.png, globals.css
@@ -290,8 +295,8 @@ Bios, story, venues (except the Kingdom Hall) and times are **sample content** u
 | `db:push` doesn't create tables | `DIRECT_URL` must be the **Session pooler** string (5432). |
 | `… points to the PRODUCTION database` | `.env.local` has the production strings: put the development ones there (or `ALLOW_PROD_DB=1` on purpose). |
 | `AUTH_SECRET must be set` | `.env.local` missing, or the dev server wasn't restarted. |
-| `No intl context found` in the admin | An admin file imports `next-intl` or `@/src/i18n/navigation`: the admin must not use next-intl. |
-| Wrong language / switch doesn't work | Keep `src/i18n/request.ts` as is, `generateStaticParams` in `app/[locale]/layout.tsx`, and `defaultLocale: "fr"`. |
+| `No intl context found` in the admin | An admin file imports `next-intl` or `@/i18n/navigation`: the admin must not use next-intl. |
+| Wrong language / switch doesn't work | Keep `i18n/request.ts` as is, `generateStaticParams` in `app/[locale]/layout.tsx`, and `defaultLocale: "fr"`. |
 | `A required root parameter (locale) was not provided` | `generateStaticParams` was removed from `app/[locale]/layout.tsx`: put it back. |
 | `uncached or runtime data during prerendering` / `partialPrefetching requires cacheComponents` | Keep `cacheComponents: false` and no `partialPrefetching` in `next.config.ts`. |
 | A guest sees no ceremony on the site | They didn't come through their invitation (no cookie): open it, then "Meet the couple". |
@@ -304,7 +309,7 @@ Bios, story, venues (except the Kingdom Hall) and times are **sample content** u
 ## 11. Conventions
 
 - Always the groom first, then the bride: "Azaria & Paola", "A&P", husband and wife.
-- No `setRequestLocale`: the language comes from the URL through the proxy header (`src/i18n/request.ts`).
+- No `setRequestLocale`: the language comes from the URL through the proxy header (`i18n/request.ts`).
 - The admin, scanner and waiter screen are French only and live outside `[locale]` with their own root layout.
 - Dark theme only. `cacheComponents: false`, no `partialPrefetching`.
 - Dates are stored as instants and shown in **Kinshasa time** (UTC+1, no daylight saving) through `lib/event-time.ts`.

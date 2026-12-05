@@ -20,6 +20,8 @@
 - Two databases: development in `.env.local`, production in `.env.prod` (git-ignored, read only by the `:prod` scripts) and on Vercel.
   Never point development tools at production; `db/env-guard.mjs` enforces it.
 - After changes, run `npm run lint` and `npm run build` and report results.
+- Developer docs live in `docs/` (architecture, data model, code map, how-to, decisions, testing). Read the relevant page before a change,
+  and update it in the same commit when the change makes it wrong (new table/column, file, rule, flow or decision).
 - Bios, story, venues (except the Kingdom Hall) and times are SAMPLE content until replaced.
 
 ## Branches
