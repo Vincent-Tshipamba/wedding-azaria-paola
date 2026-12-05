@@ -13,6 +13,7 @@ import {
   roleForPassword,
 } from "@/lib/auth";
 import { COMPANIONS, EVENT_LABELS, INVITER_LABELS, INVITERS, STATUSES } from "@/lib/config";
+import { clearLoginFailures, clientIp, loginWait, recordLoginFailure } from "@/lib/login-limit";
 import { getSiteContent } from "@/lib/site";
 import { wedding } from "@/lib/wedding";
 
@@ -40,11 +41,16 @@ export async function login(
   _prev: { error?: string } | undefined,
   formData: FormData,
 ) {
-  const role = roleForPassword(String(formData.get("password") ?? ""));
+  const ip = await clientIp();
+  const wait = await loginWait(ip);
+  if (wait > 0) return { error: `Trop de tentatives. Réessayez dans ${wait} minute${wait > 1 ? "s" : ""}.` };
+  const role = roleForPassword(String(formData.get("password") ?? "").slice(0, 200));
   if (!role) {
+    await recordLoginFailure(ip);
     await new Promise((r) => setTimeout(r, 700)); // slow down guessing
     return { error: "Mot de passe incorrect" };
   }
+  await clearLoginFailures(ip);
   await createSession(role);
   // Go back to where the person came from (the installed apps start on their own page); same-site /admin paths only.
   const next = String(formData.get("next") ?? "");

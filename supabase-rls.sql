@@ -10,3 +10,4 @@ alter table public.media enable row level security;
 alter table public.waiters enable row level security;
 alter table public.zones enable row level security;
 alter table public.push_subscriptions enable row level security;
+alter table public.login_failures enable row level security;
