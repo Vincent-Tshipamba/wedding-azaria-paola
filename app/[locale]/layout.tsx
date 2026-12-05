@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Cormorant_Garamond, Great_Vibes, Inter } from "next/font/google";
-import { routing } from "@/src/i18n/routing";
+import { routing } from "@/i18n/routing";
 import { getSiteContent, siteVersion } from "@/lib/site";
 import { OG_LOCALE, ogPhoto, siteUrl } from "@/lib/og";
 import { LiveContent } from "@/components/LiveContent";

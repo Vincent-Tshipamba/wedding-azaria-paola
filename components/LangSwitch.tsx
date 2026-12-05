@@ -1,6 +1,6 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter } from "@/src/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 
 export function LangSwitch() {
     const t = useTranslations("nav");

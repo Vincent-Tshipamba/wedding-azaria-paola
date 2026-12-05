@@ -5,7 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { LangSwitch } from "@/components/LangSwitch";
-import { Link } from "@/src/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { wedding } from "@/lib/wedding";
 import { cn } from "@/lib/utils";
 import type { DrinkOption } from "@/lib/site-shared";

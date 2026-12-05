@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { Menu } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { usePathname, useRouter } from "@/src/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import Link from "next/link";
 
 const LINKS = ["home", "couple", "together", "story", "events", "gallery"] as const;

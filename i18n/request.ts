@@ -9,7 +9,7 @@ export default getRequestConfig(async ({ locale: explicitLocale, requestLocale }
     : routing.defaultLocale;
   return {
     locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: (await import(`../messages/${locale}.json`)).default,
     timeZone: "Africa/Kinshasa", // same rendering on server and client
   };
 });
